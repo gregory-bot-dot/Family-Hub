@@ -383,6 +383,54 @@
           </div>
         </div>
 
+<!-- CALENDRIER MENSUEL -->
+<section class="panel calendar-overview" id="calendarOverview">
+
+  <div class="calendar-month-header">
+    <button type="button" id="calendarPrevMonth" aria-label="Mois précédent">‹</button>
+
+    <div>
+      <p class="eyebrow">VOTRE AGENDA</p>
+      <h2 id="calendarMonthTitle">Chargement…</h2>
+    </div>
+
+    <button type="button" id="calendarNextMonth" aria-label="Mois suivant">›</button>
+  </div>
+
+  <button type="button" id="calendarToday" class="calendar-today-button">
+    Revenir à aujourd'hui
+  </button>
+
+  <div class="calendar-weekdays">
+    <span>Lun</span>
+    <span>Mar</span>
+    <span>Mer</span>
+    <span>Jeu</span>
+    <span>Ven</span>
+    <span>Sam</span>
+    <span>Dim</span>
+  </div>
+
+  <div class="calendar-month-grid" id="calendarMonthGrid">
+    <p class="empty-state">Chargement du calendrier…</p>
+  </div>
+
+  <div class="calendar-selected-day">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">JOUR SÉLECTIONNÉ</p>
+        <h3 id="calendarSelectedDate">Aujourd'hui</h3>
+      </div>
+      <span class="stat-icon green">📅</span>
+    </div>
+
+    <div id="calendarSelectedEvents">
+      <p class="empty-state">Chargement des activités…</p>
+    </div>
+  </div>
+
+</section>
+
         <article class="panel">
           
 <form id="eventForm" class="planning-form">
