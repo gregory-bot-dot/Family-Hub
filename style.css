@@ -212,3 +212,308 @@ body.authenticated .auth-gate{display:none}
   .add-form input:first-child{grid-column:auto}
   .folder-grid{gap:9px}
 }
+
+/* ==========================================
+   PLANNING FAMILIAL — ACCUEIL
+========================================== */
+
+.daily-planner {
+  margin: 0 0 34px;
+  padding: 26px 28px;
+}
+
+.planner-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.planner-topline h2 {
+  font: 800 22px Manrope;
+  margin: 5px 0;
+}
+
+.planner-topline .subheading {
+  margin: 0;
+}
+
+.planner-add-button {
+  white-space: nowrap;
+}
+
+.day-bubble {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--green-soft);
+  margin-bottom: 14px;
+}
+
+.day-bubble-main {
+  display: grid;
+  gap: 3px;
+}
+
+.day-bubble-weekday {
+  font-size: 11px;
+  color: var(--green-dark);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.day-bubble-main strong {
+  font: 800 20px Manrope;
+  color: var(--ink);
+  text-transform: capitalize;
+}
+
+.day-bubble-count {
+  font-size: 12px;
+  color: var(--green-dark);
+  font-weight: 700;
+  background: #fff;
+  padding: 8px 12px;
+  border-radius: 30px;
+}
+
+.planning-days {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 1px 14px;
+  scrollbar-width: thin;
+}
+
+.planning-day {
+  flex: 0 0 66px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 5px;
+  text-align: center;
+  color: var(--muted);
+  display: grid;
+  gap: 4px;
+}
+
+.planning-day span {
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.planning-day strong {
+  font: 800 17px Manrope;
+  color: var(--ink);
+}
+
+.planning-day small {
+  font-size: 9px;
+}
+
+.planning-day.active {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+  color: #fff;
+}
+
+.planning-day.active strong {
+  color: #fff;
+}
+
+.planning-day.today:not(.active) {
+  border-color: var(--green);
+  background: #f5f8f4;
+}
+
+.planning-timeline {
+  display: grid;
+  gap: 0;
+}
+
+.planning-event {
+  display: grid;
+  grid-template-columns: 66px 4px minmax(0, 1fr);
+  gap: 13px;
+  align-items: stretch;
+  padding: 9px 0;
+}
+
+.planning-event-time {
+  font: 700 13px Manrope;
+  color: var(--green-dark);
+  padding-top: 13px;
+  text-align: right;
+}
+
+.planning-event-line {
+  border-radius: 8px;
+  background: #dce8df;
+}
+
+.planning-event-card {
+  background: #fbfcfa;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.planning-event-title {
+  font: 700 14px Manrope;
+  display: block;
+  margin-bottom: 5px;
+}
+
+.planning-event-meta {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.planning-event-notes {
+  font-size: 12px;
+  color: #65736a;
+  line-height: 1.5;
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+}
+
+.planning-event.all-day .planning-event-time {
+  font-size: 11px;
+}
+
+.planning-empty {
+  padding: 24px 14px;
+  text-align: center;
+  background: #fafbf9;
+  border: 1px dashed #dfe7df;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.planning-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.form-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.form-field-wide {
+  grid-column: 1 / -1;
+}
+
+.form-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #66746b;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  background: #fff;
+  color: var(--ink);
+  outline: none;
+}
+
+.form-field textarea {
+  resize: vertical;
+  font: inherit;
+  min-height: 80px;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  border-color: var(--green);
+}
+
+.form-field-check {
+  align-content: end;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+}
+
+.checkbox-label input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green-dark);
+}
+
+.field-disabled {
+  opacity: .45;
+}
+
+@media(max-width:700px) {
+  .daily-planner {
+    padding: 19px 15px;
+    margin-bottom: 26px;
+  }
+
+  .planner-topline {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .planner-add-button {
+    width: 100%;
+  }
+
+  .day-bubble {
+    padding: 15px;
+  }
+
+  .day-bubble-main strong {
+    font-size: 17px;
+  }
+
+  .planning-day {
+    flex-basis: 58px;
+  }
+
+  .planning-event {
+    grid-template-columns: 48px 3px minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .planning-event-time {
+    font-size: 11px;
+  }
+
+  .planning-event-card {
+    padding: 11px;
+  }
+
+  .planning-form {
+    grid-template-columns: 1fr;
+  }
+
+  .form-field-wide {
+    grid-column: auto;
+  }
+}
