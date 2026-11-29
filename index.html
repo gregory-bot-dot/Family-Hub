@@ -357,7 +357,21 @@
       <option>Vaïko</option>
     </select>
   </div>
+  <div class="form-field">
+    <label for="eventRecurrence">Répéter cette planification</label>
+    <select id="eventRecurrence">
+      <option value="none">Une seule fois</option>
+      <option value="daily">Tous les jours</option>
+      <option value="weekly">Toutes les semaines</option>
+      <option value="biweekly">Toutes les 2 semaines</option>
+      <option value="monthly">Tous les mois</option>
+    </select>
+  </div>
 
+  <div class="form-field" id="eventRecurrenceEndField" hidden>
+    <label for="eventRecurrenceEnd">Répéter jusqu'au (facultatif)</label>
+    <input id="eventRecurrenceEnd" type="date">
+  </div>
   <div class="form-field form-field-check">
     <label class="checkbox-label" for="eventAllDay">
       <input id="eventAllDay" type="checkbox">
