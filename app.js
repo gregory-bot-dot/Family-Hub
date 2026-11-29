@@ -832,9 +832,12 @@ let editingEventId = null;
           ].filter(Boolean).map(escapeHTML).join(" · ");
 
           return `
-            <div class="compact-item">
+            return `
+            <div class="compact-item"
+              data-event-id="${escapeHTML(item.id)}"
+              data-occurrence-date="${item.occurrenceDate}"
+              role="button" tabindex="0">
               <span class="compact-dot"></span>
-              <div>
                 <strong>${escapeHTML(item.title)}</strong>
                 <small>${details}</small>
               </div>
