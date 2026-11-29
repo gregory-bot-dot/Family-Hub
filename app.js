@@ -1,194 +1,625 @@
-/* FAMILY HUB — première version locale
-   Les données restent dans le navigateur utilisé.
-   Aucune authentification ni synchronisation cloud n'est activée pour le moment. */
+
+/* ==========================================
+   FAMILY HUB
+   Firebase Authentication + Realtime Database
+   Sauvegarde locale + synchronisation cloud
+========================================== */
+
 (() => {
   "use strict";
 
   const STORAGE_KEY = "familyHub_v1";
-  const defaultData = { tasks: [], events: [], shopping: [], expenses: [] };
+
+  const defaultData = {
+    tasks: [],
+    events: [],
+    shopping: [],
+    expenses: []
+  };
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD-lfTLp1I4rTr7Pa3CbKUTZHhEsmtW9A8",
+    authDomain: "family-hub-d95d1.firebaseapp.com",
+    databaseURL: "https://family-hub-d95d1-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "family-hub-d95d1",
+    storageBucket: "family-hub-d95d1.firebasestorage.app",
+    messagingSenderId: "1022044227592",
+    appId: "1:1022044227592:web:351ffe986df7214abf29bd"
+  };
+
+  const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
+
   let data = loadData();
+  let auth = null;
+  let database = null;
+  let userRef = null;
+  let syncReady = false;
+  let currentUser = null;
+  let saveTimer = null;
+
+  function cloneDefault() {
+    return {
+      tasks: [],
+      events: [],
+      shopping: [],
+      expenses: []
+    };
+  }
+
+  function normalizeData(value) {
+    const result = value && typeof value === "object"
+      ? value
+      : cloneDefault();
+
+    return {
+      tasks: Array.isArray(result.tasks) ? result.tasks : [],
+      events: Array.isArray(result.events) ? result.events : [],
+      shopping: Array.isArray(result.shopping) ? result.shopping : [],
+      expenses: Array.isArray(result.expenses) ? result.expenses : []
+    };
+  }
 
   function loadData() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      return saved && typeof saved === "object" ? { ...defaultData, ...saved } : structuredClone(defaultData);
-    } catch {
-      return structuredClone(defaultData);
+      return normalizeData(saved);
+    } catch (error) {
+      return cloneDefault();
+    }
+  }
+
+  function localSave() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (error) {
+      console.error("Erreur de sauvegarde locale :", error);
+    }
+  }
+
+  function setAuthMessage(message, type = "") {
+    const element = document.getElementById("authMessage");
+    if (!element) return;
+
+    element.textContent = message;
+    element.className = "auth-message" + (type ? " " + type : "");
+  }
+
+  function setLoginLoading(loading) {
+    const button = document.getElementById("loginButton");
+    if (!button) return;
+
+    button.disabled = loading;
+    button.textContent = loading ? "Connexion..." : "Se connecter";
+  }
+
+  function showApplication() {
+    document.body.classList.add("authenticated");
+  }
+
+  function hideApplication() {
+    document.body.classList.remove("authenticated");
+  }
+
+  function initializeFirebase() {
+    if (!window.firebase) {
+      setAuthMessage("Impossible de charger Firebase. Vérifiez votre connexion internet.", "error");
+      return false;
+    }
+
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+
+      auth = firebase.auth();
+      database = firebase.database();
+
+      return true;
+    } catch (error) {
+      console.error(error);
+      setAuthMessage("Erreur lors de l'initialisation de Firebase.", "error");
+      return false;
+    }
+  }
+
+  // AUTHENTIFICATION
+  function initializeAuthentication() {
+    if (!initializeFirebase()) return;
+
+    document.getElementById("loginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      if (!email || !password) return;
+
+      setLoginLoading(true);
+      setAuthMessage("Vérification de vos identifiants...");
+
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+      } catch (error) {
+        console.error(error);
+        setAuthMessage(getAuthError(error), "error");
+        setLoginLoading(false);
+      }
+    });
+
+    document.getElementById("resetPassword").addEventListener("click", async () => {
+      const email = document.getElementById("loginEmail").value.trim();
+
+      if (!email) {
+        setAuthMessage("Saisissez d'abord votre adresse e-mail.", "error");
+        return;
+      }
+
+      try {
+        await auth.sendPasswordResetEmail(email);
+        setAuthMessage("Un e-mail de réinitialisation vient de vous être envoyé.", "success");
+      } catch (error) {
+        setAuthMessage(getAuthError(error), "error");
+      }
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      try {
+        await auth.signOut();
+      } catch (error) {
+        console.error(error);
+      }
+    });
+
+    auth.onAuthStateChanged(async user => {
+      currentUser = user;
+      setLoginLoading(false);
+
+      if (!user) {
+        userRef = null;
+        syncReady = false;
+        hideApplication();
+        setAuthMessage("Connectez-vous pour accéder à votre espace.");
+        return;
+      }
+
+      if (user.uid !== ADMIN_UID) {
+        await auth.signOut();
+        hideApplication();
+        setAuthMessage("Ce compte n'est pas autorisé à accéder à FAMILY HUB.", "error");
+        return;
+      }
+
+      setAuthMessage("Connexion réussie.", "success");
+      showApplication();
+      await startCloudSync(user);
+    });
+  }
+
+  function getAuthError(error) {
+    const messages = {
+      "auth/invalid-email": "L'adresse e-mail n'est pas valide.",
+      "auth/user-not-found": "Aucun compte ne correspond à cette adresse.",
+      "auth/wrong-password": "Le mot de passe est incorrect.",
+      "auth/invalid-credential": "Adresse e-mail ou mot de passe incorrect.",
+      "auth/too-many-requests": "Trop de tentatives. Réessayez plus tard.",
+      "auth/network-request-failed": "Problème de connexion internet.",
+      "auth/email-not-found": "Aucun compte ne correspond à cette adresse."
+    };
+
+    return messages[error.code] || "Une erreur est survenue : " + error.message;
+  }
+
+  // SYNCHRONISATION CLOUD
+  async function startCloudSync(user) {
+    if (!database || !user) return;
+
+    syncReady = false;
+    userRef = database.ref("familyHub/" + user.uid + "/data");
+
+    try {
+      const snapshot = await userRef.once("value");
+
+      if (!currentUser || currentUser.uid !== user.uid) return;
+
+      if (snapshot.exists()) {
+        data = normalizeData(snapshot.val());
+        localSave();
+        renderAll();
+      } else {
+        // Première connexion : transfert des données locales vers Firebase.
+        await userRef.set(data);
+      }
+
+      if (!currentUser || currentUser.uid !== user.uid) return;
+
+      syncReady = true;
+
+      userRef.on("value", snapshot => {
+        if (!currentUser || currentUser.uid !== user.uid) return;
+        if (!snapshot.exists()) return;
+
+        data = normalizeData(snapshot.val());
+        localSave();
+        renderAll();
+      }, error => {
+        console.error("Erreur de synchronisation :", error);
+        setAuthMessage("Synchronisation interrompue. Vérifiez les règles Firebase.", "error");
+      });
+
+      setAuthMessage("Vos données sont synchronisées avec le cloud.", "success");
+
+    } catch (error) {
+      console.error("Erreur Firebase :", error);
+      setAuthMessage("Impossible de charger les données. Vérifiez les règles de la base Firebase.", "error");
     }
   }
 
   function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localSave();
     renderAll();
+
+    if (!syncReady || !userRef || !currentUser) return;
+
+    // Regroupe les changements rapides pour éviter trop d'écritures.
+    clearTimeout(saveTimer);
+
+    saveTimer = setTimeout(async () => {
+      try {
+        await userRef.set(data);
+      } catch (error) {
+        console.error("Erreur d'enregistrement cloud :", error);
+        setAuthMessage("La sauvegarde cloud a échoué. Vérifiez votre connexion.", "error");
+      }
+    }, 250);
   }
 
+  // OUTILS
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
     }[char]));
   }
 
-  function formatDate(dateString, options = { day: "numeric", month: "short", year: "numeric" }) {
+  function formatDate(dateString, options = {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  }) {
     if (!dateString) return "";
-    const date = new Date(`${dateString}T12:00:00`);
+
+    const date = new Date(dateString + "T12:00:00");
+
     return new Intl.DateTimeFormat("fr-FR", options).format(date);
   }
 
   function makeId() {
-    return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    return Date.now() + "-" + Math.random().toString(16).slice(2);
   }
 
   const today = new Date();
-  const todayText = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(today);
+
+  const todayText = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  }).format(today);
+
   document.getElementById("todayLabel").textContent = todayText;
   document.getElementById("welcomeDate").textContent = todayText;
-  document.getElementById("overviewDate").textContent = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(today);
 
-  // Navigation
+  document.getElementById("overviewDate").textContent =
+    new Intl.DateTimeFormat("fr-FR", {
+      month: "long",
+      year: "numeric"
+    }).format(today);
+
+  // NAVIGATION
   const pageLabels = {
-    home: "Accueil", calendar: "Calendrier", tasks: "Tâches",
-    shopping: "Courses", budget: "Budget", documents: "Documents", family: "Famille & Vaïko"
+    home: "Accueil",
+    calendar: "Calendrier",
+    tasks: "Tâches",
+    shopping: "Courses",
+    budget: "Budget",
+    documents: "Documents",
+    family: "Famille & Vaïko"
   };
 
   function showPage(name) {
     if (!pageLabels[name]) return;
-    document.querySelectorAll(".page").forEach(page => page.classList.toggle("active", page.id === `page-${name}`));
-    document.querySelectorAll(".nav-link").forEach(button => button.classList.toggle("active", button.dataset.page === name));
+
+    document.querySelectorAll(".page").forEach(page => {
+      page.classList.toggle("active", page.id === "page-" + name);
+    });
+
+    document.querySelectorAll(".nav-link").forEach(button => {
+      button.classList.toggle("active", button.dataset.page === name);
+    });
+
     document.getElementById("pageName").textContent = pageLabels[name];
+
     closeMenu();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   document.querySelectorAll("[data-page]").forEach(button => {
-    button.addEventListener("click", () => showPage(button.dataset.page));
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      showPage(button.dataset.page);
+    });
   });
+
   document.querySelectorAll("[data-go]").forEach(button => {
     button.addEventListener("click", () => showPage(button.dataset.go));
   });
 
   const sidebar = document.getElementById("sidebar");
   const overlay = document.getElementById("mobileOverlay");
+
   function closeMenu() {
     sidebar.classList.remove("open");
     overlay.classList.remove("show");
   }
+
   document.getElementById("menuToggle").addEventListener("click", () => {
     sidebar.classList.toggle("open");
     overlay.classList.toggle("show");
   });
+
   overlay.addEventListener("click", closeMenu);
 
-  // Tasks
+  // TÂCHES
   document.getElementById("taskForm").addEventListener("submit", event => {
     event.preventDefault();
+
     const title = document.getElementById("taskTitle").value.trim();
     const person = document.getElementById("taskPerson").value;
+
     if (!title) return;
-    data.tasks.push({ id: makeId(), title, person, done: false, createdAt: Date.now() });
+
+    data.tasks.push({
+      id: makeId(),
+      title,
+      person,
+      done: false,
+      createdAt: Date.now()
+    });
+
     event.target.reset();
     save();
   });
 
-  // Events
+  // CALENDRIER
   const eventDateInput = document.getElementById("eventDate");
+
   eventDateInput.value = new Date().toISOString().slice(0, 10);
+
   document.getElementById("eventForm").addEventListener("submit", event => {
     event.preventDefault();
+
     const title = document.getElementById("eventTitle").value.trim();
     const date = eventDateInput.value;
     const person = document.getElementById("eventPerson").value;
+
     if (!title || !date) return;
-    data.events.push({ id: makeId(), title, date, person });
+
+    data.events.push({
+      id: makeId(),
+      title,
+      date,
+      person
+    });
+
     event.target.reset();
     eventDateInput.value = new Date().toISOString().slice(0, 10);
+
     save();
   });
 
-  // Shopping
+  // COURSES
   document.getElementById("shoppingForm").addEventListener("submit", event => {
     event.preventDefault();
+
     const title = document.getElementById("shoppingTitle").value.trim();
+
     if (!title) return;
-    data.shopping.push({ id: makeId(), title, done: false });
+
+    data.shopping.push({
+      id: makeId(),
+      title,
+      done: false
+    });
+
     event.target.reset();
     save();
   });
 
-  // Budget
+  // BUDGET
   document.getElementById("budgetForm").addEventListener("submit", event => {
     event.preventDefault();
+
     const label = document.getElementById("budgetLabel").value.trim();
     const amount = Number(document.getElementById("budgetAmount").value);
+
     if (!label || !Number.isFinite(amount) || amount <= 0) return;
-    data.expenses.push({ id: makeId(), label, amount });
+
+    data.expenses.push({
+      id: makeId(),
+      label,
+      amount
+    });
+
     event.target.reset();
     save();
   });
 
+  // AFFICHAGE DES TÂCHES
   function renderTasks() {
     const pending = data.tasks.filter(task => !task.done);
+
     document.getElementById("taskCount").textContent = pending.length;
+
     const home = document.getElementById("homeTasks");
-    home.innerHTML = pending.length ? pending.slice(0, 4).map(task => `
-      <div class="compact-item"><span class="compact-dot"></span><div><strong>${escapeHTML(task.title)}</strong><small>${escapeHTML(task.person)}</small></div></div>
-    `).join("") : '<p class="empty-state">Aucune tâche en attente. Profitez-en !</p>';
+
+    home.innerHTML = pending.length
+      ? pending.slice(0, 4).map(task => `
+        <div class="compact-item">
+          <span class="compact-dot"></span>
+          <div>
+            <strong>${escapeHTML(task.title)}</strong>
+            <small>${escapeHTML(task.person || "Famille")}</small>
+          </div>
+        </div>
+      `).join("")
+      : '<p class="empty-state">Aucune tâche en attente. Profitez-en !</p>';
 
     const list = document.getElementById("tasksList");
-    list.innerHTML = data.tasks.length ? data.tasks.map(task => `
-      <div class="item-row ${task.done ? "done" : ""}">
-        <button class="check-button ${task.done ? "checked" : ""}" data-task-toggle="${task.id}" aria-label="Changer le statut">${task.done ? "✓" : ""}</button>
-        <div class="item-main"><strong>${escapeHTML(task.title)}</strong><small>${escapeHTML(task.person)}</small></div>
-        <button class="delete-button" data-delete="tasks" data-id="${task.id}" aria-label="Supprimer">×</button>
-      </div>
-    `).join("") : '<p class="empty-state">Aucune tâche pour le moment.</p>';
+
+    list.innerHTML = data.tasks.length
+      ? data.tasks.map(task => `
+        <div class="item-row ${task.done ? "done" : ""}">
+          <button class="check-button ${task.done ? "checked" : ""}"
+            data-task-toggle="${escapeHTML(task.id)}"
+            aria-label="Changer le statut">${task.done ? "✓" : ""}</button>
+          <div class="item-main">
+            <strong>${escapeHTML(task.title)}</strong>
+            <small>${escapeHTML(task.person || "Famille")}</small>
+          </div>
+          <button class="delete-button" data-delete="tasks"
+            data-id="${escapeHTML(task.id)}" aria-label="Supprimer">×</button>
+        </div>
+      `).join("")
+      : '<p class="empty-state">Aucune tâche pour le moment.</p>';
   }
 
+  // AFFICHAGE DU CALENDRIER
   function renderEvents() {
-    const sorted = [...data.events].sort((a, b) => a.date.localeCompare(b.date));
+    const sorted = [...data.events].sort((a, b) =>
+      String(a.date).localeCompare(String(b.date))
+    );
+
     document.getElementById("eventCount").textContent = sorted.length;
-    const upcoming = sorted.filter(item => item.date >= new Date().toISOString().slice(0, 10));
-    document.getElementById("homeEvents").innerHTML = upcoming.length ? upcoming.slice(0, 4).map(item => `
-      <div class="compact-item"><span class="compact-dot"></span><div><strong>${escapeHTML(item.title)}</strong><small>${formatDate(item.date)} · ${escapeHTML(item.person)}</small></div></div>
-    `).join("") : '<p class="empty-state">Aucun rendez-vous à venir.</p>';
-    document.getElementById("eventsList").innerHTML = sorted.length ? sorted.map(item => `
-      <div class="item-row"><div class="item-main"><strong>${escapeHTML(item.title)}</strong><small>${formatDate(item.date)} · ${escapeHTML(item.person)}</small></div><button class="delete-button" data-delete="events" data-id="${item.id}" aria-label="Supprimer">×</button></div>
-    `).join("") : '<p class="empty-state">Aucun rendez-vous enregistré.</p>';
+
+    const todayISO = new Date().toISOString().slice(0, 10);
+
+    const upcoming = sorted.filter(item => item.date >= todayISO);
+
+    document.getElementById("homeEvents").innerHTML = upcoming.length
+      ? upcoming.slice(0, 4).map(item => `
+        <div class="compact-item">
+          <span class="compact-dot"></span>
+          <div>
+            <strong>${escapeHTML(item.title)}</strong>
+            <small>${formatDate(item.date)} · ${escapeHTML(item.person || "Famille")}</small>
+          </div>
+        </div>
+      `).join("")
+      : '<p class="empty-state">Aucun rendez-vous à venir.</p>';
+
+    document.getElementById("eventsList").innerHTML = sorted.length
+      ? sorted.map(item => `
+        <div class="item-row">
+          <div class="item-main">
+            <strong>${escapeHTML(item.title)}</strong>
+            <small>${formatDate(item.date)} · ${escapeHTML(item.person || "Famille")}</small>
+          </div>
+          <button class="delete-button" data-delete="events"
+            data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+        </div>
+      `).join("")
+      : '<p class="empty-state">Aucun rendez-vous enregistré.</p>';
   }
 
+  // AFFICHAGE DES COURSES
   function renderShopping() {
-    document.getElementById("shoppingCount").textContent = data.shopping.filter(item => !item.done).length;
-    document.getElementById("shoppingList").innerHTML = data.shopping.length ? data.shopping.map(item => `
-      <div class="item-row ${item.done ? "done" : ""}">
-        <button class="check-button ${item.done ? "checked" : ""}" data-shopping-toggle="${item.id}" aria-label="Changer le statut">${item.done ? "✓" : ""}</button>
-        <div class="item-main"><strong>${escapeHTML(item.title)}</strong></div>
-        <button class="delete-button" data-delete="shopping" data-id="${item.id}" aria-label="Supprimer">×</button>
-      </div>
-    `).join("") : '<p class="empty-state">Votre liste est vide.</p>';
+    document.getElementById("shoppingCount").textContent =
+      data.shopping.filter(item => !item.done).length;
+
+    document.getElementById("shoppingList").innerHTML = data.shopping.length
+      ? data.shopping.map(item => `
+        <div class="item-row ${item.done ? "done" : ""}">
+          <button class="check-button ${item.done ? "checked" : ""}"
+            data-shopping-toggle="${escapeHTML(item.id)}"
+            aria-label="Changer le statut">${item.done ? "✓" : ""}</button>
+          <div class="item-main">
+            <strong>${escapeHTML(item.title)}</strong>
+          </div>
+          <button class="delete-button" data-delete="shopping"
+            data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+        </div>
+      `).join("")
+      : '<p class="empty-state">Votre liste est vide.</p>';
   }
 
+  // AFFICHAGE DU BUDGET
   function renderBudget() {
-    const total = data.expenses.reduce((sum, item) => sum + item.amount, 0);
-    document.getElementById("budgetTotal").textContent = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(total);
-    document.getElementById("budgetList").innerHTML = data.expenses.length ? data.expenses.map(item => `
-      <div class="item-row"><div class="item-main"><strong>${escapeHTML(item.label)}</strong></div><strong>${new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(item.amount)}</strong><button class="delete-button" data-delete="expenses" data-id="${item.id}" aria-label="Supprimer">×</button></div>
-    `).join("") : '<p class="empty-state">Aucune dépense saisie.</p>';
+    const total = data.expenses.reduce((sum, item) =>
+      sum + Number(item.amount || 0), 0
+    );
+
+    const currency = new Intl.NumberFormat("fr-FR", {
+      style: "currency",
+      currency: "EUR"
+    });
+
+    document.getElementById("budgetTotal").textContent = currency.format(total);
+
+    document.getElementById("budgetList").innerHTML = data.expenses.length
+      ? data.expenses.map(item => `
+        <div class="item-row">
+          <div class="item-main">
+            <strong>${escapeHTML(item.label)}</strong>
+          </div>
+          <strong>${currency.format(Number(item.amount || 0))}</strong>
+          <button class="delete-button" data-delete="expenses"
+            data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+        </div>
+      `).join("")
+      : '<p class="empty-state">Aucune dépense saisie.</p>';
   }
 
+  // ACTIONS SUR LES LISTES
   document.addEventListener("click", event => {
     const taskButton = event.target.closest("[data-task-toggle]");
+
     if (taskButton) {
-      const item = data.tasks.find(task => task.id === taskButton.dataset.taskToggle);
-      if (item) { item.done = !item.done; save(); }
+      const item = data.tasks.find(task =>
+        task.id === taskButton.dataset.taskToggle
+      );
+
+      if (item) {
+        item.done = !item.done;
+        save();
+      }
+
+      return;
     }
+
     const shoppingButton = event.target.closest("[data-shopping-toggle]");
+
     if (shoppingButton) {
-      const item = data.shopping.find(product => product.id === shoppingButton.dataset.shoppingToggle);
-      if (item) { item.done = !item.done; save(); }
+      const item = data.shopping.find(product =>
+        product.id === shoppingButton.dataset.shoppingToggle
+      );
+
+      if (item) {
+        item.done = !item.done;
+        save();
+      }
+
+      return;
     }
+
     const deleteButton = event.target.closest("[data-delete]");
+
     if (deleteButton) {
       const collection = deleteButton.dataset.delete;
       const id = deleteButton.dataset.id;
+
       if (Array.isArray(data[collection])) {
         data[collection] = data[collection].filter(item => item.id !== id);
         save();
@@ -203,5 +634,9 @@
     renderBudget();
   }
 
+  // DÉMARRAGE
   renderAll();
-})(); 
+  hideApplication();
+  initializeAuthentication();
+
+})();
