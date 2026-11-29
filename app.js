@@ -520,6 +520,7 @@
     family: "Famille & Vaïko"
   };
 
+  
   function showPage(name) {
     if (!pageLabels[name]) return;
 
@@ -531,11 +532,24 @@
       button.classList.toggle("active", button.dataset.page === name);
     });
 
+    document.querySelectorAll(".mobile-nav-item").forEach(button => {
+      button.classList.toggle("active", button.dataset.page === name);
+    });
+
+    const moreButton = document.getElementById("mobileMoreButton");
+    if (moreButton) {
+      moreButton.classList.toggle(
+        "active",
+        ["budget", "documents", "family"].includes(name)
+      );
+    }
+
     document.getElementById("pageName").textContent = pageLabels[name];
 
     closeMenu();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
 
   document.querySelectorAll("[data-page]").forEach(button => {
     button.addEventListener("click", event => {
@@ -562,7 +576,20 @@
   });
 
   overlay.addEventListener("click", closeMenu);
+  const mobileMoreButton = document.getElementById("mobileMoreButton");
+  const mobileMoreMenu = document.getElementById("mobileMoreMenu");
 
+  if (mobileMoreButton && mobileMoreMenu) {
+    mobileMoreButton.addEventListener("click", () => {
+      mobileMoreMenu.classList.toggle("show");
+    });
+
+    mobileMoreMenu.querySelectorAll("[data-page]").forEach(button => {
+      button.addEventListener("click", () => {
+        showPage(button.dataset.page);
+      });
+    });
+  }
   // ==========================================
   // TÂCHES
   // ==========================================
