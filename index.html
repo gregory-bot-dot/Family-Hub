@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -11,14 +12,64 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+  <!-- CONNEXION ADMINISTRATEUR -->
+  <section class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark">F</span>
+        <div>
+          <strong>FAMILY HUB</strong>
+          <small>Notre maison, ensemble</small>
+        </div>
+      </div>
+
+      <p class="eyebrow">ESPACE PRIVÉ</p>
+      <h1>Bienvenue chez vous</h1>
+      <p class="auth-intro">
+        Connectez-vous pour retrouver les informations
+        de la famille sur vos appareils.
+      </p>
+
+      <form id="loginForm" class="auth-form">
+        <label for="loginEmail">Adresse e-mail</label>
+        <input id="loginEmail" type="email"
+          autocomplete="username"
+          placeholder="Votre adresse e-mail" required>
+
+        <label for="loginPassword">Mot de passe</label>
+        <input id="loginPassword" type="password"
+          autocomplete="current-password"
+          placeholder="Votre mot de passe" required>
+
+        <button class="primary-button" id="loginButton" type="submit">
+          Se connecter
+        </button>
+      </form>
+
+      <button class="auth-help" id="resetPassword" type="button">
+        Mot de passe oublié ?
+      </button>
+
+      <p class="auth-message" id="authMessage" role="status">
+        Connexion sécurisée par Firebase.
+      </p>
+    </div>
+  </section>
+
   <div class="app-shell">
+
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#" data-page="home">
         <span class="brand-mark">F</span>
-        <span><strong>FAMILY HUB</strong><small>Notre maison, ensemble</small></span>
+        <span>
+          <strong>FAMILY HUB</strong>
+          <small>Notre maison, ensemble</small>
+        </span>
       </a>
 
       <div class="side-label">ESPACE FAMILIAL</div>
+
       <nav class="main-nav" aria-label="Navigation principale">
         <button class="nav-link active" data-page="home"><span>⌂</span> Accueil</button>
         <button class="nav-link" data-page="calendar"><span>▦</span> Calendrier</button>
@@ -35,25 +86,39 @@
           <strong>Les petits moments comptent.</strong>
           <p>Un espace simple pour mieux organiser le quotidien.</p>
         </div>
+
         <div class="profile">
           <div class="avatar">G</div>
-          <div><strong>Espace famille</strong><small>Administrateur</small></div>
+          <div>
+            <strong>Espace famille</strong>
+            <small>Administrateur</small>
+          </div>
           <span class="profile-dots">•••</span>
         </div>
       </div>
     </aside>
 
     <main class="main-content">
+
       <header class="topbar">
         <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu">☰</button>
-        <div class="breadcrumb">FAMILY HUB <span>/</span> <b id="pageName">Accueil</b></div>
+
+        <div class="breadcrumb">
+          FAMILY HUB <span>/</span> <b id="pageName">Accueil</b>
+        </div>
+
         <div class="topbar-right">
           <span class="today-label" id="todayLabel"></span>
+          <button class="logout-button" id="logoutButton" type="button">
+            Déconnexion
+          </button>
           <div class="top-avatar">G</div>
         </div>
       </header>
 
+      <!-- ACCUEIL -->
       <section class="page active" id="page-home">
+
         <div class="welcome-row">
           <div>
             <p class="eyebrow">VOTRE ESPACE FAMILIAL</p>
@@ -68,125 +133,338 @@
             <span class="hero-kicker">LA VIE DE FAMILLE</span>
             <h2>Organisons le quotidien,<br>profitons du reste.</h2>
             <p>Retrouvez ici les rendez-vous, les tâches et les informations utiles de la maison.</p>
-            <button class="light-button" data-go="calendar">Voir le calendrier <span>→</span></button>
+            <button class="light-button" data-go="calendar">
+              Voir le calendrier <span>→</span>
+            </button>
           </div>
+
           <div class="hero-art" aria-hidden="true">
-            <div class="sun"></div><div class="hill hill-one"></div><div class="hill hill-two"></div>
+            <div class="sun"></div>
+            <div class="hill hill-one"></div>
+            <div class="hill hill-two"></div>
             <div class="little-house"><span></span></div>
           </div>
         </div>
 
         <div class="section-heading">
-          <div><p class="eyebrow">VUE D'ENSEMBLE</p><h2>Le quotidien</h2></div>
+          <div>
+            <p class="eyebrow">VUE D'ENSEMBLE</p>
+            <h2>Le quotidien</h2>
+          </div>
           <span class="muted" id="overviewDate"></span>
         </div>
 
         <div class="stats-grid">
-          <article class="stat-card"><div class="stat-icon green">✓</div><div><span>À faire</span><strong id="taskCount">0</strong><small>tâches en attente</small></div></article>
-          <article class="stat-card"><div class="stat-icon peach">▦</div><div><span>À venir</span><strong id="eventCount">0</strong><small>rendez-vous enregistrés</small></div></article>
-          <article class="stat-card"><div class="stat-icon lavender">🛒</div><div><span>Courses</span><strong id="shoppingCount">0</strong><small>articles à acheter</small></div></article>
-          <article class="stat-card"><div class="stat-icon yellow">♡</div><div><span>Notre tribu</span><strong>4 + 1</strong><small>et Vaïko 🐾</small></div></article>
+          <article class="stat-card">
+            <div class="stat-icon green">✓</div>
+            <div>
+              <span>À faire</span>
+              <strong id="taskCount">0</strong>
+              <small>tâches en attente</small>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon peach">▦</div>
+            <div>
+              <span>À venir</span>
+              <strong id="eventCount">0</strong>
+              <small>rendez-vous enregistrés</small>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon lavender">🛒</div>
+            <div>
+              <span>Courses</span>
+              <strong id="shoppingCount">0</strong>
+              <small>articles à acheter</small>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon yellow">♡</div>
+            <div>
+              <span>Notre tribu</span>
+              <strong>4 + 1</strong>
+              <small>et Vaïko 🐾</small>
+            </div>
+          </article>
         </div>
 
         <div class="dashboard-grid">
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">À NE PAS OUBLIER</p><h3>Les prochaines tâches</h3></div><button class="text-button" data-go="tasks">Tout voir →</button></div>
-            <div id="homeTasks" class="compact-list"><p class="empty-state">Aucune tâche pour le moment.</p></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">À NE PAS OUBLIER</p>
+                <h3>Les prochaines tâches</h3>
+              </div>
+              <button class="text-button" data-go="tasks">Tout voir →</button>
+            </div>
+            <div id="homeTasks" class="compact-list">
+              <p class="empty-state">Aucune tâche pour le moment.</p>
+            </div>
           </article>
+
           <article class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">AGENDA</p><h3>Prochains rendez-vous</h3></div><button class="text-button" data-go="calendar">Calendrier →</button></div>
-            <div id="homeEvents" class="compact-list"><p class="empty-state">Aucun rendez-vous enregistré.</p></div>
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">AGENDA</p>
+                <h3>Prochains rendez-vous</h3>
+              </div>
+              <button class="text-button" data-go="calendar">Calendrier →</button>
+            </div>
+            <div id="homeEvents" class="compact-list">
+              <p class="empty-state">Aucun rendez-vous enregistré.</p>
+            </div>
           </article>
         </div>
 
-        <div class="section-heading quick-heading"><div><p class="eyebrow">ACCÈS RAPIDE</p><h2>Les espaces de la famille</h2></div></div>
+        <div class="section-heading quick-heading">
+          <div>
+            <p class="eyebrow">ACCÈS RAPIDE</p>
+            <h2>Les espaces de la famille</h2>
+          </div>
+        </div>
+
         <div class="quick-grid">
-          <button class="quick-card" data-go="calendar"><span class="quick-icon peach">▦</span><strong>Calendrier familial</strong><small>Dates et rendez-vous</small><span class="quick-arrow">↗</span></button>
-          <button class="quick-card" data-go="tasks"><span class="quick-icon green">✓</span><strong>Tâches</strong><small>À faire à la maison</small><span class="quick-arrow">↗</span></button>
-          <button class="quick-card" data-go="shopping"><span class="quick-icon lavender">🛒</span><strong>Liste de courses</strong><small>Les achats à prévoir</small><span class="quick-arrow">↗</span></button>
-          <a class="quick-card repas-card" href="https://gregory-bot-dot.github.io/Repas2/" target="_blank" rel="noopener"><span class="quick-icon yellow">🍽</span><strong>Repas2</strong><small>Menus et recettes</small><span class="quick-arrow">↗</span></a>
+          <button class="quick-card" data-go="calendar">
+            <span class="quick-icon peach">▦</span>
+            <strong>Calendrier familial</strong>
+            <small>Dates et rendez-vous</small>
+            <span class="quick-arrow">↗</span>
+          </button>
+
+          <button class="quick-card" data-go="tasks">
+            <span class="quick-icon green">✓</span>
+            <strong>Tâches</strong>
+            <small>À faire à la maison</small>
+            <span class="quick-arrow">↗</span>
+          </button>
+
+          <button class="quick-card" data-go="shopping">
+            <span class="quick-icon lavender">🛒</span>
+            <strong>Liste de courses</strong>
+            <small>Les achats à prévoir</small>
+            <span class="quick-arrow">↗</span>
+          </button>
+
+          <a class="quick-card repas-card"
+            href="https://gregory-bot-dot.github.io/Repas2/"
+            target="_blank" rel="noopener">
+            <span class="quick-icon yellow">🍽</span>
+            <strong>Repas2</strong>
+            <small>Menus et recettes</small>
+            <span class="quick-arrow">↗</span>
+          </a>
         </div>
       </section>
 
+      <!-- CALENDRIER -->
       <section class="page" id="page-calendar">
-        <div class="page-heading"><div><p class="eyebrow">S'ORGANISER</p><h1>Calendrier familial</h1><p class="subheading">Gardez les dates importantes à portée de main.</p></div></div>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">S'ORGANISER</p>
+            <h1>Calendrier familial</h1>
+            <p class="subheading">Gardez les dates importantes à portée de main.</p>
+          </div>
+        </div>
+
         <article class="panel">
           <form id="eventForm" class="add-form">
-            <input id="eventTitle" type="text" placeholder="Nom du rendez-vous" required maxlength="80">
+            <input id="eventTitle" type="text"
+              placeholder="Nom du rendez-vous" required maxlength="80">
             <input id="eventDate" type="date" required>
-            <select id="eventPerson"><option>Famille</option><option>Grégory</option><option>Marion</option><option>Emma</option><option>Jade</option></select>
+            <select id="eventPerson">
+              <option>Famille</option>
+              <option>Grégory</option>
+              <option>Marion</option>
+              <option>Emma</option>
+              <option>Jade</option>
+            </select>
             <button class="primary-button" type="submit">＋ Ajouter</button>
           </form>
           <div id="eventsList" class="item-list"></div>
         </article>
       </section>
 
+      <!-- TÂCHES -->
       <section class="page" id="page-tasks">
-        <div class="page-heading"><div><p class="eyebrow">ENSEMBLE, C'EST PLUS SIMPLE</p><h1>Les tâches</h1><p class="subheading">Notez les choses à faire et cochez-les une fois terminées.</p></div></div>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">ENSEMBLE, C'EST PLUS SIMPLE</p>
+            <h1>Les tâches</h1>
+            <p class="subheading">Notez les choses à faire et cochez-les une fois terminées.</p>
+          </div>
+        </div>
+
         <article class="panel">
           <form id="taskForm" class="add-form">
-            <input id="taskTitle" type="text" placeholder="Ajouter une tâche..." required maxlength="100">
-            <select id="taskPerson"><option>Famille</option><option>Grégory</option><option>Marion</option><option>Emma</option><option>Jade</option></select>
+            <input id="taskTitle" type="text"
+              placeholder="Ajouter une tâche..." required maxlength="100">
+            <select id="taskPerson">
+              <option>Famille</option>
+              <option>Grégory</option>
+              <option>Marion</option>
+              <option>Emma</option>
+              <option>Jade</option>
+            </select>
             <button class="primary-button" type="submit">＋ Ajouter</button>
           </form>
           <div id="tasksList" class="item-list"></div>
         </article>
       </section>
 
+      <!-- COURSES -->
       <section class="page" id="page-shopping">
-        <div class="page-heading"><div><p class="eyebrow">À NE RIEN OUBLIER</p><h1>Liste de courses</h1><p class="subheading">Une liste commune pour les prochains achats.</p></div></div>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">À NE RIEN OUBLIER</p>
+            <h1>Liste de courses</h1>
+            <p class="subheading">Une liste commune pour les prochains achats.</p>
+          </div>
+        </div>
+
         <article class="panel">
           <form id="shoppingForm" class="add-form">
-            <input id="shoppingTitle" type="text" placeholder="Ajouter un article..." required maxlength="100">
+            <input id="shoppingTitle" type="text"
+              placeholder="Ajouter un article..." required maxlength="100">
             <button class="primary-button" type="submit">＋ Ajouter</button>
           </form>
           <div id="shoppingList" class="item-list"></div>
         </article>
       </section>
 
+      <!-- BUDGET -->
       <section class="page" id="page-budget">
-        <div class="page-heading"><div><p class="eyebrow">GARDER LE CAP</p><h1>Budget familial</h1><p class="subheading">Un premier espace pour noter les dépenses du quotidien.</p></div></div>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">GARDER LE CAP</p>
+            <h1>Budget familial</h1>
+            <p class="subheading">Un premier espace pour noter les dépenses du quotidien.</p>
+          </div>
+        </div>
+
         <article class="panel">
           <form id="budgetForm" class="add-form">
-            <input id="budgetLabel" type="text" placeholder="Libellé (ex. courses)" required maxlength="80">
-            <input id="budgetAmount" type="number" placeholder="Montant (€)" min="0.01" step="0.01" required>
+            <input id="budgetLabel" type="text"
+              placeholder="Libellé (ex. courses)" required maxlength="80">
+            <input id="budgetAmount" type="number"
+              placeholder="Montant (€)" min="0.01" step="0.01" required>
             <button class="primary-button" type="submit">＋ Ajouter</button>
           </form>
-          <div class="budget-total"><span>Total des dépenses saisies</span><strong id="budgetTotal">0,00 €</strong></div>
+
+          <div class="budget-total">
+            <span>Total des dépenses saisies</span>
+            <strong id="budgetTotal">0,00 €</strong>
+          </div>
+
           <div id="budgetList" class="item-list"></div>
-          <p class="notice">Version de démarrage : ces montants sont enregistrés uniquement dans ce navigateur. Ce n'est pas un outil bancaire.</p>
+          <p class="notice">
+            Ces montants sont des saisies personnelles. Ce n'est pas un outil bancaire.
+          </p>
         </article>
       </section>
 
+      <!-- DOCUMENTS -->
       <section class="page" id="page-documents">
-        <div class="page-heading"><div><p class="eyebrow">TOUT RETROUVER</p><h1>Documents</h1><p class="subheading">Les grands espaces pour classer les documents de la famille.</p></div></div>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">TOUT RETROUVER</p>
+            <h1>Documents</h1>
+            <p class="subheading">Les grands espaces pour classer les documents de la famille.</p>
+          </div>
+        </div>
+
         <div class="folder-grid">
-          <div class="folder-card"><span>♡</span><strong>Famille</strong><small>Documents familiaux</small></div>
-          <div class="folder-card"><span>⌂</span><strong>Maison</strong><small>Logement et travaux</small></div>
-          <div class="folder-card"><span>€</span><strong>Finances</strong><small>Budget et contrats</small></div>
-          <div class="folder-card"><span>✈</span><strong>Vacances</strong><small>Voyages et souvenirs</small></div>
-          <div class="folder-card"><span>⚽</span><strong>Activités</strong><small>École et loisirs</small></div>
-          <div class="folder-card"><span>▤</span><strong>Administratif</strong><small>Papiers importants</small></div>
+          <div class="folder-card">
+            <span>♡</span><strong>Famille</strong>
+            <small>Documents familiaux</small>
+          </div>
+          <div class="folder-card">
+            <span>⌂</span><strong>Maison</strong>
+            <small>Logement et travaux</small>
+          </div>
+          <div class="folder-card">
+            <span>€</span><strong>Finances</strong>
+            <small>Budget et contrats</small>
+          </div>
+          <div class="folder-card">
+            <span>✈</span><strong>Vacances</strong>
+            <small>Voyages et souvenirs</small>
+          </div>
+          <div class="folder-card">
+            <span>⚽</span><strong>Activités</strong>
+            <small>École et loisirs</small>
+          </div>
+          <div class="folder-card">
+            <span>▤</span><strong>Administratif</strong>
+            <small>Papiers importants</small>
+          </div>
         </div>
-        <p class="notice">Les dossiers sont pour le moment des repères visuels. L'envoi et le stockage sécurisé de fichiers seront ajoutés dans une prochaine version.</p>
+
+        <p class="notice">
+          Les dossiers sont pour le moment des repères visuels.
+          Le stockage de fichiers sera ajouté dans une prochaine version.
+        </p>
       </section>
 
+      <!-- FAMILLE -->
       <section class="page" id="page-family">
-        <div class="page-heading"><div><p class="eyebrow">CE QUI NOUS RASSEMBLE</p><h1>Famille & Vaïko</h1><p class="subheading">Un petit espace pour les membres de la tribu.</p></div></div>
-        <div class="family-grid">
-          <article class="family-card"><div class="person-avatar">G</div><strong>Grégory</strong><small>Papa</small></article>
-          <article class="family-card"><div class="person-avatar pink">M</div><strong>Marion</strong><small>Maman</small></article>
-          <article class="family-card"><div class="person-avatar peach">E</div><strong>Emma</strong><small>La grande sœur</small></article>
-          <article class="family-card"><div class="person-avatar purple">J</div><strong>Jade</strong><small>La petite sœur</small></article>
-          <article class="family-card dog-card"><div class="person-avatar yellow">🐾</div><strong>Vaïko</strong><small>Notre compagnon</small></article>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">CE QUI NOUS RASSEMBLE</p>
+            <h1>Famille & Vaïko</h1>
+            <p class="subheading">Un petit espace pour les membres de la tribu.</p>
+          </div>
         </div>
-        <a class="external-link" href="https://gregory-bot-dot.github.io/Repas2/" target="_blank" rel="noopener">Ouvrir Repas2 pour organiser les menus <span>↗</span></a>
+
+        <div class="family-grid">
+          <article class="family-card">
+            <div class="person-avatar">G</div>
+            <strong>Grégory</strong><small>Papa</small>
+          </article>
+          <article class="family-card">
+            <div class="person-avatar pink">M</div>
+            <strong>Marion</strong><small>Maman</small>
+          </article>
+          <article class="family-card">
+            <div class="person-avatar peach">E</div>
+            <strong>Emma</strong><small>La grande sœur</small>
+          </article>
+          <article class="family-card">
+            <div class="person-avatar purple">J</div>
+            <strong>Jade</strong><small>La petite sœur</small>
+          </article>
+          <article class="family-card dog-card">
+            <div class="person-avatar yellow">🐾</div>
+            <strong>Vaïko</strong><small>Notre compagnon</small>
+          </article>
+        </div>
+
+        <a class="external-link"
+          href="https://gregory-bot-dot.github.io/Repas2/"
+          target="_blank" rel="noopener">
+          Ouvrir Repas2 pour organiser les menus <span>↗</span>
+        </a>
       </section>
 
-      <footer class="footer">FAMILY HUB <span>•</span> Un quotidien mieux organisé, ensemble.</footer>
+      <footer class="footer">
+        FAMILY HUB <span>•</span> Un quotidien mieux organisé, ensemble.
+      </footer>
+
     </main>
   </div>
+
   <div class="mobile-overlay" id="mobileOverlay"></div>
+
+  <!-- FIREBASE -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <!-- APPLICATION -->
   <script src="app.js"></script>
+
 </body>
 </html>
