@@ -847,7 +847,7 @@ selectedEvents.innerHTML = selectedDayEvents.length
     }).join("")
   : '<p class="empty-state">Aucune activité prévue ce jour-là.</p>';
 
-  },
+  }
   
   // ==========================================
   // CALENDRIER HEBDOMADAIRE
