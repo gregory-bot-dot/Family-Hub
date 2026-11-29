@@ -1,0 +1,21 @@
+
+{
+  "name": "Family Hub",
+  "short_name": "Family Hub",
+  "description": "Le quotidien de notre famille, au même endroit.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2eb",
+  "theme_color": "#eef2eb",
+  "icons": [
+    {
+      "src": "family-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
