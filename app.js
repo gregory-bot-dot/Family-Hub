@@ -18,7 +18,7 @@
   };
 
   const firebaseConfig = {
-    apiKey: "AIzaSyD-lfTLp1I4rTr7Pa3CbKUTZHhEsmtW9A8",
+    apiKey: "AIzaSyD-lfTL1pI4rTr7Pa3CbKUTZHhEsmtW9A8",
     authDomain: "family-hub-d95d1.firebaseapp.com",
     databaseURL: "https://family-hub-d95d1-default-rtdb.europe-west1.firebasedatabase.app",
     projectId: "family-hub-d95d1",
