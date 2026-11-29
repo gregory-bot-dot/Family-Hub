@@ -1057,18 +1057,6 @@ let editingEventId = null;
   });
 
 
-    event.target.reset();
-
-    eventDateInput.value = selectedPlanningDate;
-    eventStartInput.value = "09:00";
-    eventEndInput.value = "10:00";
-
-    updateTimeFields();
-    updateRecurrenceFields();
-
-    save();
-  });
-
   // ==========================================
   // COURSES
   // ==========================================
