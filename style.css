@@ -1100,3 +1100,47 @@ body.authenticated .auth-gate{display:none}
 .event-form-actions .primary-button {
   width: auto;
 }
+/* ACTIONS DES RENDEZ-VOUS */
+.event-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.edit-button {
+  border: 1px solid var(--line);
+  background: var(--green-soft);
+  color: var(--green-dark);
+  border-radius: 9px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-button:active {
+  transform: scale(.97);
+}
+
+.calendar-cancel-edit {
+  margin-left: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.calendar-cancel-edit[hidden] {
+  display: none;
+}
+
+.event-form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
