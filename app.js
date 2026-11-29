@@ -612,7 +612,7 @@
     save();
   });
 
-  // BUDGET
+    // BUDGET
   document.getElementById("budgetForm").addEventListener("submit", event => {
     event.preventDefault();
 
@@ -624,8 +624,13 @@
     data.expenses.push({
       id: makeId(),
       label,
-      amount
+      amount,
+      date: localDateISO(new Date())
     });
+
+    event.target.reset();
+    save();
+  });
 
     event.target.reset();
     save();
