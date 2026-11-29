@@ -717,6 +717,19 @@ let editingEventId = null;
     1
   );
 
+  function getPersonColorClass(person) {
+    const colors = {
+      "Famille": "family",
+      "Grégory": "gregory",
+      "Marion": "marion",
+      "Emma": "emma",
+      "Jade": "jade",
+      "Vaïko": "vaiko"
+    };
+
+    return "person-color-" + (colors[person] || "family");
+  }
+
   function renderMonthlyCalendar() {
     const grid = document.getElementById("calendarMonthGrid");
     const title = document.getElementById("calendarMonthTitle");
