@@ -24,7 +24,7 @@
     projectId: "family-hub-d95d1",
     storageBucket: "family-hub-d95d1.firebasestorage.app",
     messagingSenderId: "1022044227592",
-    appId: "1:1022044227592:web:351ffe986df7214abf29bd"
+    appId: "1:1022044227592:web:88f2adc9b8476c96bf29bd"
   };
 
   const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
