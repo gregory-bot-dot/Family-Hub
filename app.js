@@ -908,29 +908,28 @@ selectedEvents.innerHTML = selectedDayEvents.length
       }).format(day);
 
       const eventHTML = dayEvents.length
-        ? dayEvents.map(item => {
-            const time = item.allDay
-              ? "Toute la journée"
-              : item.startTime || "Horaire libre";
+  ? dayEvents.map(item => {
+      const time = item.allDay
+        ? "Toute la journée"
+        : item.startTime || "Horaire libre";
 
-            const details = [
-              time,
-              item.person || "Famille",
-              item.location || ""
-            ].filter(Boolean).map(escapeHTML).join(" · ");
+      const details = [
+        time,
+        item.person || "Famille",
+        item.location || ""
+      ].filter(Boolean).map(escapeHTML).join(" · ");
 
-            return `
-              return `
-              <div class="calendar-week-event ${getPersonColorClass(item.person)}"
-                data-event-id="${escapeHTML(item.id)}"
-                data-occurrence-date="${item.occurrenceDate}"
-                role="button" tabindex="0">
-                <strong>${escapeHTML(item.title)}</strong>
-                <small>${details}</small>
-              </div>
-            `;
-          }).join("")
-        : '<p class="calendar-week-empty">Aucune activité prévue</p>';
+      return `
+        <div class="calendar-week-event ${getPersonColorClass(item.person)} calendar-event-trigger"
+          data-event-id="${escapeHTML(item.id)}"
+          data-occurrence-date="${item.occurrenceDate}"
+          role="button" tabindex="0">
+          <strong>${escapeHTML(item.title)}</strong>
+          <small>${details}</small>
+        </div>
+      `;
+    }).join("")
+  : '<p class="calendar-week-empty">Aucune activité prévue</p>';
 
       return `
         <article class="calendar-week-day ${iso === todayISO ? "is-today" : ""}">
