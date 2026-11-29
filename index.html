@@ -128,6 +128,34 @@
           <div class="welcome-date" id="welcomeDate"></div>
         </div>
 
+<!-- PLANNING VISUEL DE LA JOURNÉE -->
+<section class="daily-planner panel" aria-label="Planning familial">
+  <div class="planner-topline">
+    <div>
+      <p class="eyebrow">LE PROGRAMME DE LA FAMILLE</p>
+      <h2>Notre journée</h2>
+      <p class="subheading">Tous les rendez-vous, au même endroit.</p>
+    </div>
+    <button class="primary-button planner-add-button" id="openPlanningForm" type="button">
+      ＋ Nouvelle planification
+    </button>
+  </div>
+
+  <div class="day-bubble" id="planningDayBubble">
+    <div class="day-bubble-main">
+      <span class="day-bubble-weekday" id="planningSelectedWeekday">Aujourd'hui</span>
+      <strong id="planningSelectedDate"></strong>
+    </div>
+    <span class="day-bubble-count" id="planningDayCount">0 activité</span>
+  </div>
+
+  <div class="planning-days" id="planningDays" aria-label="Choisir un jour"></div>
+
+  <div class="planning-timeline" id="planningTimeline">
+    <p class="empty-state">Chargement du planning…</p>
+  </div>
+</section>
+
         <div class="hero-card">
           <div class="hero-copy">
             <span class="hero-kicker">LA VIE DE FAMILLE</span>
