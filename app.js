@@ -624,7 +624,7 @@
   const eventEndInput = document.getElementById("eventEndTime");
 
   let selectedPlanningDate = localDateISO(new Date());
-
+let editingEventId = null;
   eventDateInput.value = selectedPlanningDate;
   eventStartInput.value = "09:00";
   eventEndInput.value = "10:00";
@@ -932,6 +932,71 @@
     document.getElementById("eventTitle").focus();
   });
 
+  
+  function resetEventForm() {
+    editingEventId = null;
+
+    const form = document.getElementById("eventForm");
+    form.reset();
+
+    eventDateInput.value = selectedPlanningDate;
+    eventStartInput.value = "09:00";
+    eventEndInput.value = "10:00";
+
+    document.getElementById("eventSubmitButton").textContent =
+      "＋ Enregistrer la planification";
+
+    document.getElementById("cancelEventEdit").hidden = true;
+
+    updateTimeFields();
+    updateRecurrenceFields();
+  }
+
+  function editEvent(id) {
+    const item = data.events.find(event => event.id === id);
+    if (!item) return;
+
+    editingEventId = id;
+
+    document.getElementById("eventTitle").value = item.title || "";
+    eventDateInput.value = item.date || "";
+    document.getElementById("eventPerson").value = item.person || "Famille";
+    eventAllDayInput.checked = Boolean(item.allDay);
+    eventStartInput.value = item.startTime || "";
+    eventEndInput.value = item.endTime || "";
+    document.getElementById("eventLocation").value = item.location || "";
+    document.getElementById("eventNotes").value = item.notes || "";
+    eventRecurrenceInput.value = item.recurrence || "none";
+    eventRecurrenceEndInput.value = item.recurrenceEnd || "";
+
+    document.getElementById("eventSubmitButton").textContent =
+      "Enregistrer les modifications";
+
+    document.getElementById("cancelEventEdit").hidden = false;
+
+    updateTimeFields();
+    updateRecurrenceFields();
+
+    showPage("calendar");
+    document.getElementById("eventTitle").focus();
+
+    document.getElementById("eventForm").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+  document.getElementById("cancelEventEdit").addEventListener("click", () => {
+    resetEventForm();
+  });
+
+  document.getElementById("eventsList").addEventListener("click", event => {
+    const button = event.target.closest("[data-edit-event]");
+    if (!button) return;
+
+    editEvent(button.dataset.editEvent);
+  });
+
   document.getElementById("eventForm").addEventListener("submit", event => {
     event.preventDefault();
 
@@ -958,8 +1023,7 @@
       return;
     }
 
-    data.events.push({
-      id: makeId(),
+    const eventData = {
       title,
       date,
       person,
@@ -970,7 +1034,28 @@
       notes: document.getElementById("eventNotes").value.trim(),
       recurrence,
       recurrenceEnd
-    });
+    };
+
+    if (editingEventId) {
+      const index = data.events.findIndex(item => item.id === editingEventId);
+
+      if (index !== -1) {
+        data.events[index] = {
+          ...data.events[index],
+          ...eventData
+        };
+      }
+    } else {
+      data.events.push({
+        id: makeId(),
+        ...eventData
+      });
+    }
+
+    resetEventForm();
+    save();
+  });
+
 
     event.target.reset();
 
@@ -1286,11 +1371,17 @@
                 </small>
               </div>
 
-              <button class="delete-button"
-                data-delete="events"
-                data-id="${escapeHTML(item.id)}"
-                aria-label="Supprimer">×</button>
-            </div>
+              <div class="event-actions">
+  <button type="button" class="edit-button"
+    data-edit-event="${escapeHTML(item.id)}">
+    Modifier
+  </button>
+
+  <button class="delete-button"
+    data-delete="events"
+    data-id="${escapeHTML(item.id)}"
+    aria-label="Supprimer">×</button>
+</div>
           `;
         }).join("")
       : '<p class="empty-state">Aucun rendez-vous enregistré.</p>';
