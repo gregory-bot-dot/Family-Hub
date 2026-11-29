@@ -1486,3 +1486,32 @@ body.authenticated .auth-gate{display:none}
     border-radius: 19px;
   }
 }
+
+/* FAMILY HUB — AFFICHAGE VERTICAL DES PLANIFICATIONS */
+
+#eventsList {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+}
+
+#eventsList > .item-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+#eventsList > .item-row .item-main {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+#eventsList > .item-row .event-actions {
+  width: 100%;
+  justify-content: flex-end;
+}
