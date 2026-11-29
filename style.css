@@ -572,3 +572,162 @@ body.authenticated .auth-gate{display:none}
     font-size: 18px;
   }
 }
+
+/* ==========================================
+   FAMILY HUB — PRIORITÉS DU JOUR
+========================================== */
+
+.daily-priorities {
+  margin-bottom: 24px;
+  padding: 22px;
+}
+
+.daily-priorities .panel-heading {
+  margin-bottom: 18px;
+}
+
+.daily-priorities .panel-heading h2 {
+  font: 800 21px Manrope;
+  margin: 0;
+}
+
+.priority-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 19px;
+}
+
+.priorities-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.priority-card {
+  background: #fafbf9;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.priority-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 13px;
+}
+
+.priority-symbol {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 16px;
+}
+
+.priority-events .priority-symbol {
+  background: var(--peach);
+}
+
+.priority-tasks .priority-symbol {
+  background: var(--lavender);
+}
+
+.priority-card-heading strong {
+  display: block;
+  font: 700 13px Manrope;
+}
+
+.priority-card-heading small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 3px;
+}
+
+.priority-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.priority-entry:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.priority-entry-time {
+  min-width: 48px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--green-dark);
+  padding-top: 2px;
+}
+
+.priority-entry-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.priority-entry-content strong {
+  display: block;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.priority-entry-content small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.priority-footer {
+  margin-top: 15px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.priority-footer.all-done {
+  background: #e9f2e7;
+}
+
+.priority-footer.busy {
+  background: var(--yellow);
+}
+
+@media (max-width: 700px) {
+  .daily-priorities {
+    padding: 17px;
+  }
+
+  .priorities-grid {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+
+  .priority-card {
+    padding: 14px;
+  }
+
+  .priority-entry-time {
+    min-width: 54px;
+  }
+}
