@@ -1546,6 +1546,7 @@
   function renderAll() {
     renderTasks();
     renderEvents();
+    renderMonthlyCalendar();
     renderDailyPriorities();
     renderPlanning();
     renderShopping();
