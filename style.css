@@ -1277,3 +1277,48 @@ body.authenticated .auth-gate{display:none}
     padding: 11px;
   }
 }
+
+/* FAMILY HUB — COULEURS PAR MEMBRE */
+
+.person-color-family {
+  --person-bg: #edf1e9;
+  --person-border: #9aa891;
+}
+
+.person-color-gregory {
+  --person-bg: #e2ebf7;
+  --person-border: #7295bd;
+}
+
+.person-color-marion {
+  --person-bg: #f2e5f0;
+  --person-border: #b486ad;
+}
+
+.person-color-emma {
+  --person-bg: #fbe9dc;
+  --person-border: #d99b70;
+}
+
+.person-color-jade {
+  --person-bg: #e0f0e9;
+  --person-border: #76aa94;
+}
+
+.person-color-vaiko {
+  --person-bg: #f7f0d8;
+  --person-border: #c3a84f;
+}
+
+.calendar-day-dot {
+  background: var(--person-border, var(--green-dark));
+}
+
+.calendar-week-event {
+  background: var(--person-bg, var(--green-soft));
+  border-left: 4px solid var(--person-border, var(--green-dark));
+}
+
+.calendar-week-event small {
+  color: var(--muted);
+}
