@@ -1002,7 +1002,8 @@ let editingEventId = null;
   const showMonthButton = document.getElementById("calendarShowMonth");
   const showWeekButton = document.getElementById("calendarShowWeek");
 
-  function switchCalendarView(view) {
+  
+function switchCalendarView(view) {
     const showMonth = view === "month";
 
     calendarMonthView.hidden = !showMonth;
@@ -1012,9 +1013,15 @@ let editingEventId = null;
     showWeekButton.classList.toggle("active", !showMonth);
 
     if (!showMonth) {
+      const selectedDate = new Date(
+        calendarSelectedDate + "T12:00:00"
+      );
+
+      calendarWeekStart = getMonday(selectedDate);
       renderWeeklyCalendar();
     }
   }
+
 
   showMonthButton.addEventListener("click", () => {
     switchCalendarView("month");
