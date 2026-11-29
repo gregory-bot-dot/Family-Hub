@@ -1322,3 +1322,63 @@ body.authenticated .auth-gate{display:none}
 .calendar-week-event small {
   color: var(--muted);
 }
+
+/* LÉGENDE DES COULEURS DU CALENDRIER */
+.calendar-color-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+
+.calendar-color-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.calendar-color-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--person-border, var(--green-dark));
+}
+
+.calendar-color-legend .person-color-family {
+  background: #9aa891;
+}
+
+.calendar-color-legend .person-color-gregory {
+  background: #7295bd;
+}
+
+.calendar-color-legend .person-color-marion {
+  background: #b486ad;
+}
+
+.calendar-color-legend .person-color-emma {
+  background: #d99b70;
+}
+
+.calendar-color-legend .person-color-jade {
+  background: #76aa94;
+}
+
+.calendar-color-legend .person-color-vaiko {
+  background: #c3a84f;
+}
+
+@media (max-width: 760px) {
+  .calendar-color-legend {
+    gap: 9px 12px;
+    padding: 11px;
+  }
+}
