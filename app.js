@@ -1768,6 +1768,7 @@ let editingEventId = null;
     renderTasks();
     renderEvents();
     renderMonthlyCalendar();
+    renderWeeklyCalendar();
     renderDailyPriorities();
     renderPlanning();
     renderShopping();
