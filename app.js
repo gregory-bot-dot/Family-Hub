@@ -1092,7 +1092,78 @@
         }).join("")
       : '<p class="empty-state">Aucun rendez-vous enregistré.</p>';
   }
-
+  // ==========================================
+  // PRIORITÉS DU JOUR
+  // ==========================================
+  function renderDailyPriorities() {
+    const eventsContainer = document.getElementById("todayPriorityEvents");
+    const tasksContainer = document.getElementById("todayPriorityTasks");
+    const footer = document.getElementById("priorityFooter");
+    if (!eventsContainer || !tasksContainer || !footer) return;
+    const todayISO = localDateISO(new Date());
+    const todayEvents = getEventsBetween(todayISO, todayISO)
+      .sort((a, b) => {
+        if (a.allDay && !b.allDay) return -1;
+        if (!a.allDay && b.allDay) return 1;
+        return String(a.startTime || "")
+          .localeCompare(String(b.startTime || ""));
+      });
+    const pendingTasks = data.tasks.filter(item => !item.done);
+    // Rendez-vous du jour
+    eventsContainer.innerHTML = todayEvents.length
+      ? todayEvents.map(item => {
+          const time = item.allDay
+            ? "Toute la journée"
+            : item.startTime || "Horaire libre";
+          const details = [
+            item.person || "Famille",
+            item.location || ""
+          ].filter(Boolean).map(escapeHTML).join(" · ");
+          return `
+            <div class="priority-entry">
+              <span class="priority-entry-time">
+                ${escapeHTML(time)}
+              </span>
+              <div class="priority-entry-content">
+                <strong>${escapeHTML(item.title)}</strong>
+                <small>${details}</small>
+              </div>
+            </div>
+          `;
+        }).join("")
+      : '<p class="empty-state">Aucun rendez-vous aujourd’hui.</p>';
+    // Tâches à terminer
+    tasksContainer.innerHTML = pendingTasks.length
+      ? pendingTasks.slice(0, 5).map(item => `
+          <div class="priority-entry">
+            <span class="priority-entry-time">À faire</span>
+            <div class="priority-entry-content">
+              <strong>${escapeHTML(item.title)}</strong>
+              <small>${escapeHTML(item.person || "Famille")}</small>
+            </div>
+          </div>
+        `).join("") +
+        (pendingTasks.length > 5
+          ? `<p class="empty-state">+ ${pendingTasks.length - 5} autres tâches</p>`
+          : "")
+      : '<p class="empty-state">Toutes les tâches sont terminées ! 🎉</p>';
+    // Message dynamique
+    footer.className = "priority-footer";
+    if (todayEvents.length === 0 && pendingTasks.length === 0) {
+      footer.textContent = "Une journée libre. Profitez-en pour vous retrouver ❤️";
+      footer.classList.add("all-done");
+    } else if (pendingTasks.length === 0) {
+      footer.textContent = "Toutes les tâches sont terminées. Il ne reste que les rendez-vous !";
+      footer.classList.add("all-done");
+    } else if (todayEvents.length === 0) {
+      footer.textContent = "Pas de rendez-vous aujourd’hui. Voici les tâches à garder en tête.";
+    } else if (todayEvents.length >= 4 || pendingTasks.length >= 5) {
+      footer.textContent = "Une journée bien remplie. Pensez à prendre un peu de temps pour vous !";
+      footer.classList.add("busy");
+    } else {
+      footer.textContent = "Chaque petit pas compte. Organisez votre journée tranquillement.";
+    }
+  }
   // ==========================================
   // AFFICHAGE DES COURSES
   // ==========================================
