@@ -1159,7 +1159,149 @@ function switchCalendarView(view) {
       block: "start"
     });
   }
+  // ==========================================
+  // FICHE DÉTAILLÉE DES ACTIVITÉS
+  // ==========================================
 
+  const eventDetailOverlay =
+    document.getElementById("eventDetailOverlay");
+
+  const eventDetailTitle =
+    document.getElementById("eventDetailTitle");
+
+  const eventDetailContent =
+    document.getElementById("eventDetailContent");
+
+  const eventDetailEdit =
+    document.getElementById("eventDetailEdit");
+
+  let selectedDetailEventId = null;
+
+  function closeEventDetail() {
+    if (!eventDetailOverlay) return;
+
+    eventDetailOverlay.hidden = true;
+    selectedDetailEventId = null;
+  }
+
+  function openEventDetail(id, occurrenceDate) {
+    const item = data.events.find(event => event.id === id);
+
+    if (!item || !eventDetailOverlay) return;
+
+    selectedDetailEventId = id;
+
+    const displayDate = occurrenceDate || item.date;
+    const dateObject = new Date(displayDate + "T12:00:00");
+
+    const formattedDate = new Intl.DateTimeFormat("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(dateObject);
+
+    const time = item.allDay
+      ? "Toute la journée"
+      : item.startTime
+        ? item.startTime + (item.endTime ? " – " + item.endTime : "")
+        : "Horaire libre";
+
+    function detailRow(label, value) {
+      if (!value) return "";
+
+      return `
+        <div class="event-detail-row">
+          <small>${escapeHTML(label)}</small>
+          <strong>${escapeHTML(value)}</strong>
+        </div>
+      `;
+    }
+
+    eventDetailTitle.textContent = item.title || "Activité";
+
+    eventDetailContent.innerHTML = `
+      <div class="event-detail-info">
+        ${detailRow("Date", formattedDate)}
+        ${detailRow("Horaire", time)}
+        ${detailRow("Personne concernée", item.person || "Famille")}
+        ${detailRow("Lieu", item.location)}
+        ${item.notes ? `
+          <div class="event-detail-row">
+            <small>Notes</small>
+            <p>${escapeHTML(item.notes).replace(/\n/g, "<br>")}</p>
+          </div>
+        ` : ""}
+      </div>
+    `;
+
+    eventDetailOverlay.hidden = false;
+  }
+
+  function handleCalendarEventClick(event) {
+    const activity = event.target.closest("[data-event-id]");
+    if (!activity) return;
+
+    openEventDetail(
+      activity.dataset.eventId,
+      activity.dataset.occurrenceDate
+    );
+  }
+
+  function handleCalendarEventKeydown(event) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+
+    const activity = event.target.closest("[data-event-id]");
+    if (!activity) return;
+
+    event.preventDefault();
+
+    openEventDetail(
+      activity.dataset.eventId,
+      activity.dataset.occurrenceDate
+    );
+  }
+
+  const monthlyEventContainer =
+    document.getElementById("calendarSelectedEvents");
+
+  const weeklyEventContainer =
+    document.getElementById("calendarWeekDays");
+
+  [monthlyEventContainer, weeklyEventContainer].forEach(container => {
+    if (!container) return;
+
+    container.addEventListener("click", handleCalendarEventClick);
+    container.addEventListener("keydown", handleCalendarEventKeydown);
+  });
+
+  document.getElementById("closeEventDetail")
+    .addEventListener("click", closeEventDetail);
+
+  document.getElementById("eventDetailCloseButton")
+    .addEventListener("click", closeEventDetail);
+
+  eventDetailOverlay.addEventListener("click", event => {
+    if (event.target === eventDetailOverlay) {
+      closeEventDetail();
+    }
+  });
+
+  eventDetailEdit.addEventListener("click", () => {
+    const id = selectedDetailEventId;
+
+    closeEventDetail();
+
+    if (id) {
+      editEvent(id);
+    }
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !eventDetailOverlay.hidden) {
+      closeEventDetail();
+    }
+  });
   document.getElementById("cancelEventEdit").addEventListener("click", () => {
     resetEventForm();
   });
