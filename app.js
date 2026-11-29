@@ -1687,6 +1687,7 @@ function switchCalendarView(view) {
     data-id="${escapeHTML(item.id)}"
     aria-label="Supprimer">×</button>
 </div>
+          </div>
           `;
         }).join("")
       : '<p class="empty-state">Aucun rendez-vous enregistré.</p>';
