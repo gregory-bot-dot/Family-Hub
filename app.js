@@ -511,10 +511,47 @@
     save();
   });
 
-  // CALENDRIER
-  const eventDateInput = document.getElementById("eventDate");
+  
+  // CALENDRIER ET PLANIFICATIONS
 
-  eventDateInput.value = new Date().toISOString().slice(0, 10);
+  const eventDateInput = document.getElementById("eventDate");
+  const eventAllDayInput = document.getElementById("eventAllDay");
+  const eventStartInput = document.getElementById("eventStartTime");
+  const eventEndInput = document.getElementById("eventEndTime");
+
+  let selectedPlanningDate = localDateISO(new Date());
+
+  eventDateInput.value = selectedPlanningDate;
+  eventStartInput.value = "09:00";
+  eventEndInput.value = "10:00";
+
+  function localDateISO(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return year + "-" + month + "-" + day;
+  }
+
+  function updateTimeFields() {
+    const disabled = eventAllDayInput.checked;
+
+    eventStartInput.disabled = disabled;
+    eventEndInput.disabled = disabled;
+
+    document.getElementById("eventStartField")
+      .classList.toggle("field-disabled", disabled);
+
+    document.getElementById("eventEndField")
+      .classList.toggle("field-disabled", disabled);
+  }
+
+  eventAllDayInput.addEventListener("change", updateTimeFields);
+
+  document.getElementById("openPlanningForm").addEventListener("click", () => {
+    showPage("calendar");
+    document.getElementById("eventTitle").focus();
+  });
 
   document.getElementById("eventForm").addEventListener("submit", event => {
     event.preventDefault();
@@ -522,21 +559,40 @@
     const title = document.getElementById("eventTitle").value.trim();
     const date = eventDateInput.value;
     const person = document.getElementById("eventPerson").value;
+    const allDay = eventAllDayInput.checked;
+
+    const startTime = allDay ? "" : eventStartInput.value;
+    const endTime = allDay ? "" : eventEndInput.value;
 
     if (!title || !date) return;
+
+    if (!allDay && startTime && endTime && endTime <= startTime) {
+      alert("L'heure de fin doit être après l'heure de début.");
+      return;
+    }
 
     data.events.push({
       id: makeId(),
       title,
       date,
-      person
+      person,
+      allDay,
+      startTime,
+      endTime,
+      location: document.getElementById("eventLocation").value.trim(),
+      notes: document.getElementById("eventNotes").value.trim()
     });
 
     event.target.reset();
-    eventDateInput.value = new Date().toISOString().slice(0, 10);
 
+    eventDateInput.value = selectedPlanningDate;
+    eventStartInput.value = "09:00";
+    eventEndInput.value = "10:00";
+
+    updateTimeFields();
     save();
   });
+
 
   // COURSES
   document.getElementById("shoppingForm").addEventListener("submit", event => {
