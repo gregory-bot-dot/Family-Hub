@@ -299,16 +299,67 @@
         </div>
 
         <article class="panel">
-          <form id="eventForm" class="add-form">
-            <input id="eventTitle" type="text"
-              placeholder="Nom du rendez-vous" required maxlength="80">
-            <input id="eventDate" type="date" required>
-            <select id="eventPerson">
-              <option>Famille</option>
-              <option>Grégory</option>
-              <option>Marion</option>
-              <option>Emma</option>
-              <option>Jade</option>
+          
+<form id="eventForm" class="planning-form">
+  <div class="form-field form-field-wide">
+    <label for="eventTitle">Nom de la planification *</label>
+    <input id="eventTitle" type="text"
+      placeholder="Ex. Danse d'Emma, rendez-vous médical…" required maxlength="80">
+  </div>
+
+  <div class="form-field">
+    <label for="eventDate">Date *</label>
+    <input id="eventDate" type="date" required>
+  </div>
+
+  <div class="form-field">
+    <label for="eventPerson">Personne concernée</label>
+    <select id="eventPerson">
+      <option>Famille</option>
+      <option>Grégory</option>
+      <option>Marion</option>
+      <option>Emma</option>
+      <option>Jade</option>
+      <option>Vaïko</option>
+    </select>
+  </div>
+
+  <div class="form-field form-field-check">
+    <label class="checkbox-label" for="eventAllDay">
+      <input id="eventAllDay" type="checkbox">
+      Toute la journée
+    </label>
+  </div>
+
+  <div class="form-field" id="eventStartField">
+    <label for="eventStartTime">Heure de début</label>
+    <input id="eventStartTime" type="time">
+  </div>
+
+  <div class="form-field" id="eventEndField">
+    <label for="eventEndTime">Heure de fin</label>
+    <input id="eventEndTime" type="time">
+  </div>
+
+  <div class="form-field form-field-wide">
+    <label for="eventLocation">Lieu</label>
+    <input id="eventLocation" type="text"
+      placeholder="Adresse ou lieu du rendez-vous" maxlength="120">
+  </div>
+
+  <div class="form-field form-field-wide">
+    <label for="eventNotes">Informations complémentaires</label>
+    <textarea id="eventNotes" rows="3"
+      placeholder="Notes, choses à prévoir…" maxlength="500"></textarea>
+  </div>
+
+  <div class="form-field form-field-wide">
+    <button class="primary-button" type="submit">
+      ＋ Enregistrer la planification
+    </button>
+  </div>
+</form>
+
             </select>
             <button class="primary-button" type="submit">＋ Ajouter</button>
           </form>
