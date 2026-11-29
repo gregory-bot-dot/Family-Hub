@@ -756,6 +756,35 @@
 
     </main>
   </div>
+  
+<!-- FICHE DE DÉTAIL D'UNE ACTIVITÉ -->
+<div class="event-detail-overlay" id="eventDetailOverlay" hidden>
+  <section class="event-detail-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="eventDetailTitle">
+
+    <div class="event-detail-header">
+      <div>
+        <p class="eyebrow">DÉTAIL DE L'ACTIVITÉ</p>
+        <h2 id="eventDetailTitle">Activité</h2>
+      </div>
+      <button type="button" id="closeEventDetail"
+        class="event-detail-close"
+        aria-label="Fermer">×</button>
+    </div>
+
+    <div id="eventDetailContent"></div>
+
+    <div class="event-detail-actions">
+      <button type="button" id="eventDetailEdit"
+        class="primary-button">Modifier</button>
+      <button type="button" id="eventDetailCloseButton"
+        class="light-button">Fermer</button>
+    </div>
+  </section>
+</div>
+
 <!-- NAVIGATION MOBILE FIXE -->
 <nav class="mobile-bottom-nav" aria-label="Navigation mobile">
 
