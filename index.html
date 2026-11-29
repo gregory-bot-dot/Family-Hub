@@ -127,7 +127,51 @@
           </div>
           <div class="welcome-date" id="welcomeDate"></div>
         </div>
+<!-- PRIORITÉS DU JOUR -->
+<section class="daily-priorities panel" id="dailyPriorities">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">POUR AUJOURD'HUI</p>
+      <h2>Les priorités du jour</h2>
+      <p class="subheading">L'essentiel à garder en tête aujourd'hui.</p>
+    </div>
+    <span class="priority-icon">✦</span>
+  </div>
 
+  <div class="priorities-grid">
+
+    <article class="priority-card priority-events">
+      <div class="priority-card-heading">
+        <span class="priority-symbol">📅</span>
+        <div>
+          <strong>Les rendez-vous</strong>
+          <small>Aujourd'hui</small>
+        </div>
+      </div>
+      <div id="todayPriorityEvents">
+        <p class="empty-state">Chargement…</p>
+      </div>
+    </article>
+
+    <article class="priority-card priority-tasks">
+      <div class="priority-card-heading">
+        <span class="priority-symbol">✓</span>
+        <div>
+          <strong>Les choses à faire</strong>
+          <small>À terminer</small>
+        </div>
+      </div>
+      <div id="todayPriorityTasks">
+        <p class="empty-state">Chargement…</p>
+      </div>
+    </article>
+
+  </div>
+
+  <div class="priority-footer" id="priorityFooter">
+    Chaque petit pas compte.
+  </div>
+</section>
 <!-- PLANNING VISUEL DE LA JOURNÉE -->
 <section class="daily-planner panel" aria-label="Planning familial">
   <div class="planner-topline">
