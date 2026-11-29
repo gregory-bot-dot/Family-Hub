@@ -707,6 +707,182 @@
   }
 
   // ==========================================
+  // CALENDRIER MENSUEL INTERACTIF
+  // ==========================================
+
+  let calendarSelectedDate = localDateISO(new Date());
+  let calendarMonthDate = new Date(
+    new Date().getFullYear(),
+    new Date().getMonth(),
+    1
+  );
+
+  function renderMonthlyCalendar() {
+    const grid = document.getElementById("calendarMonthGrid");
+    const title = document.getElementById("calendarMonthTitle");
+    const selectedTitle = document.getElementById("calendarSelectedDate");
+    const selectedEvents = document.getElementById("calendarSelectedEvents");
+
+    if (!grid || !title || !selectedTitle || !selectedEvents) return;
+
+    const year = calendarMonthDate.getFullYear();
+    const month = calendarMonthDate.getMonth();
+
+    title.textContent = new Intl.DateTimeFormat("fr-FR", {
+      month: "long",
+      year: "numeric"
+    }).format(calendarMonthDate);
+
+    const firstDay = new Date(year, month, 1);
+    const offset = (firstDay.getDay() + 6) % 7;
+
+    const gridStart = new Date(year, month, 1 - offset);
+    const gridEnd = new Date(gridStart);
+    gridEnd.setDate(gridStart.getDate() + 41);
+
+    const startISO = localDateISO(gridStart);
+    const endISO = localDateISO(gridEnd);
+    const monthlyEvents = getEventsBetween(startISO, endISO);
+
+    const eventsByDate = {};
+
+    monthlyEvents.forEach(item => {
+      if (!eventsByDate[item.occurrenceDate]) {
+        eventsByDate[item.occurrenceDate] = [];
+      }
+      eventsByDate[item.occurrenceDate].push(item);
+    });
+
+    const todayISO = localDateISO(new Date());
+
+    grid.innerHTML = Array.from({ length: 42 }, (_, index) => {
+      const day = new Date(gridStart);
+      day.setDate(gridStart.getDate() + index);
+
+      const iso = localDateISO(day);
+      const dayEvents = eventsByDate[iso] || [];
+
+      const classes = [
+        "calendar-day",
+        day.getMonth() !== month ? "outside-month" : "",
+        iso === todayISO ? "today" : "",
+        iso === calendarSelectedDate ? "selected" : ""
+      ].filter(Boolean).join(" ");
+
+      const dots = Array.from({
+        length: Math.min(dayEvents.length, 3)
+      }, () => '<span class="calendar-day-dot"></span>').join("");
+
+      return `
+        <button type="button"
+          class="${classes}"
+          data-calendar-date="${iso}"
+          aria-label="${day.getDate()} ${new Intl.DateTimeFormat("fr-FR", {
+            month: "long"
+          }).format(day)}${dayEvents.length ? ", " + dayEvents.length + " activité(s)" : ""}">
+
+          <span class="calendar-day-number">${day.getDate()}</span>
+          <span class="calendar-day-dots">${dots}</span>
+        </button>
+      `;
+    }).join("");
+
+    const selected = new Date(calendarSelectedDate + "T12:00:00");
+
+    selectedTitle.textContent = new Intl.DateTimeFormat("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(selected);
+
+    const selectedDayEvents = (eventsByDate[calendarSelectedDate] || [])
+      .sort((a, b) =>
+        String(a.startTime || "").localeCompare(String(b.startTime || ""))
+      );
+
+    selectedEvents.innerHTML = selectedDayEvents.length
+      ? selectedDayEvents.map(item => {
+          const time = item.allDay
+            ? "Toute la journée"
+            : item.startTime || "Horaire libre";
+
+          const details = [
+            time,
+            item.person || "Famille",
+            item.location || ""
+          ].filter(Boolean).map(escapeHTML).join(" · ");
+
+          return `
+            <div class="compact-item">
+              <span class="compact-dot"></span>
+              <div>
+                <strong>${escapeHTML(item.title)}</strong>
+                <small>${details}</small>
+              </div>
+            </div>
+          `;
+        }).join("")
+      : '<p class="empty-state">Aucune activité prévue ce jour-là.</p>';
+  }
+
+  document.getElementById("calendarMonthGrid")
+    .addEventListener("click", event => {
+      const button = event.target.closest("[data-calendar-date]");
+      if (!button) return;
+
+      calendarSelectedDate = button.dataset.calendarDate;
+      const selected = new Date(calendarSelectedDate + "T12:00:00");
+
+      calendarMonthDate = new Date(
+        selected.getFullYear(),
+        selected.getMonth(),
+        1
+      );
+
+      eventDateInput.value = calendarSelectedDate;
+      renderMonthlyCalendar();
+    });
+
+  document.getElementById("calendarPrevMonth")
+    .addEventListener("click", () => {
+      calendarMonthDate = new Date(
+        calendarMonthDate.getFullYear(),
+        calendarMonthDate.getMonth() - 1,
+        1
+      );
+
+      calendarSelectedDate = localDateISO(calendarMonthDate);
+      renderMonthlyCalendar();
+    });
+
+  document.getElementById("calendarNextMonth")
+    .addEventListener("click", () => {
+      calendarMonthDate = new Date(
+        calendarMonthDate.getFullYear(),
+        calendarMonthDate.getMonth() + 1,
+        1
+      );
+
+      calendarSelectedDate = localDateISO(calendarMonthDate);
+      renderMonthlyCalendar();
+    });
+
+  document.getElementById("calendarToday")
+    .addEventListener("click", () => {
+      calendarSelectedDate = localDateISO(new Date());
+
+      calendarMonthDate = new Date(
+        new Date().getFullYear(),
+        new Date().getMonth(),
+        1
+      );
+
+      eventDateInput.value = calendarSelectedDate;
+      renderMonthlyCalendar();
+    });
+
+  // ==========================================
   // CHOIX DE RÉCURRENCE
   // ==========================================
 
