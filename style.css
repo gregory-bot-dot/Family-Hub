@@ -857,3 +857,42 @@ body.authenticated .auth-gate{display:none}
     background: var(--green-soft);
   }
 }
+
+/* FAMILY HUB — ACCUEIL COMPACT SUR IPHONE */
+@media (max-width: 760px) {
+  #page-home > .hero-card,
+  #page-home > .section-heading:not(.quick-heading),
+  #page-home > .stats-grid,
+  #page-home > .dashboard-grid,
+  #page-home > .weekly-summary,
+  #page-home > .quick-heading,
+  #page-home > .quick-grid {
+    display: none !important;
+  }
+
+  #page-home .welcome-row {
+    margin-bottom: 15px;
+  }
+
+  #page-home .daily-priorities {
+    margin-bottom: 14px;
+    padding: 14px;
+  }
+
+  #page-home .daily-priorities .panel-heading {
+    margin-bottom: 12px;
+  }
+
+  #page-home .daily-priorities .panel-heading h2 {
+    font-size: 18px;
+  }
+
+  #page-home .priority-footer {
+    margin-top: 10px;
+    padding: 9px;
+  }
+
+  #page-home .daily-planner {
+    padding: 15px;
+  }
+}
