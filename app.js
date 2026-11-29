@@ -631,6 +631,137 @@
     save();
   });
 
+  // PLANNING VISUEL DE LA PAGE D'ACCUEIL
+
+  function renderPlanning() {
+    const daysContainer = document.getElementById("planningDays");
+    const timeline = document.getElementById("planningTimeline");
+
+    if (!daysContainer || !timeline) return;
+
+    const todayDate = new Date();
+    const todayISO = localDateISO(todayDate);
+    const selected = new Date(selectedPlanningDate + "T12:00:00");
+
+    document.getElementById("planningSelectedWeekday").textContent =
+      selectedPlanningDate === todayISO
+        ? "Aujourd'hui"
+        : new Intl.DateTimeFormat("fr-FR", {
+            weekday: "long"
+          }).format(selected);
+
+    document.getElementById("planningSelectedDate").textContent =
+      new Intl.DateTimeFormat("fr-FR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(selected);
+
+    const dayEvents = data.events
+      .filter(item => item.date === selectedPlanningDate)
+      .sort((a, b) => {
+        if (a.allDay && !b.allDay) return -1;
+        if (!a.allDay && b.allDay) return 1;
+
+        return String(a.startTime || "")
+          .localeCompare(String(b.startTime || ""));
+      });
+
+    document.getElementById("planningDayCount").textContent =
+      dayEvents.length +
+      (dayEvents.length > 1 ? " activités" : " activité");
+
+    daysContainer.innerHTML = Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(todayDate);
+      day.setDate(todayDate.getDate() + index);
+
+      const iso = localDateISO(day);
+      const active = iso === selectedPlanningDate;
+      const isToday = iso === todayISO;
+
+      return `
+        <button type="button"
+          class="planning-day ${active ? "active" : ""} ${isToday ? "today" : ""}"
+          data-planning-date="${iso}"
+          aria-pressed="${active}">
+
+          <span>
+            ${isToday ? "Aujourd'hui" :
+              new Intl.DateTimeFormat("fr-FR", {
+                weekday: "short"
+              }).format(day)}
+          </span>
+
+          <strong>${day.getDate()}</strong>
+
+          <small>
+            ${new Intl.DateTimeFormat("fr-FR", {
+              month: "short"
+            }).format(day)}
+          </small>
+        </button>
+      `;
+    }).join("");
+
+    timeline.innerHTML = dayEvents.length
+      ? dayEvents.map(item => {
+          const time = item.allDay
+            ? "Journée"
+            : (item.startTime || "Horaire libre") +
+              (item.endTime ? " – " + item.endTime : "");
+
+          const meta = [
+            item.person || "Famille",
+            item.location || ""
+          ]
+            .filter(Boolean)
+            .map(escapeHTML)
+            .join(" · ");
+
+          return `
+            <article class="planning-event ${item.allDay ? "all-day" : ""}">
+
+              <div class="planning-event-time">
+                ${escapeHTML(time)}
+              </div>
+
+              <div class="planning-event-line"></div>
+
+              <div class="planning-event-card">
+                <strong class="planning-event-title">
+                  ${escapeHTML(item.title)}
+                </strong>
+
+                <div class="planning-event-meta">
+                  ${meta || "Famille"}
+                </div>
+
+                ${item.notes
+                  ? `<p class="planning-event-notes">${escapeHTML(item.notes)}</p>`
+                  : ""}
+              </div>
+
+            </article>
+          `;
+        }).join("")
+      : `
+        <div class="planning-empty">
+          Rien de prévu pour cette journée.<br>
+          Profitez-en pour passer du temps ensemble !
+        </div>
+      `;
+  }
+
+  document.getElementById("planningDays").addEventListener("click", event => {
+    const button = event.target.closest("[data-planning-date]");
+
+    if (!button) return;
+
+    selectedPlanningDate = button.dataset.planningDate;
+
+    renderPlanning();
+  });
+
   // AFFICHAGE DES TÂCHES
   function renderTasks() {
     const pending = data.tasks.filter(task => !task.done);
