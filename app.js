@@ -138,7 +138,8 @@
       setAuthMessage("Vérification de vos identifiants...");
 
       try {
-        await auth.signInWithEmailAndPassword(email, password);
+        await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+await auth.signInWithEmailAndPassword(email, password);
       } catch (error) {
         console.error(error);
         setAuthMessage(getAuthError(error), "error");
