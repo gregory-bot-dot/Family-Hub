@@ -819,33 +819,34 @@ let editingEventId = null;
         String(a.startTime || "").localeCompare(String(b.startTime || ""))
       );
 
-    selectedEvents.innerHTML = selectedDayEvents.length
-      ? selectedDayEvents.map(item => {
-          const time = item.allDay
-            ? "Toute la journée"
-            : item.startTime || "Horaire libre";
+    
+selectedEvents.innerHTML = selectedDayEvents.length
+  ? selectedDayEvents.map(item => {
+      const time = item.allDay
+        ? "Toute la journée"
+        : item.startTime || "Horaire libre";
 
-          const details = [
-            time,
-            item.person || "Famille",
-            item.location || ""
-          ].filter(Boolean).map(escapeHTML).join(" · ");
+      const details = [
+        time,
+        item.person || "Famille",
+        item.location || ""
+      ].filter(Boolean).map(escapeHTML).join(" · ");
 
-          return `
-            return `
-            <div class="compact-item"
-              data-event-id="${escapeHTML(item.id)}"
-              data-occurrence-date="${item.occurrenceDate}"
-              role="button" tabindex="0">
-              <span class="compact-dot"></span>
-                <strong>${escapeHTML(item.title)}</strong>
-                <small>${details}</small>
-              </div>
-            </div>
-          `;
-        }).join("")
-      : '<p class="empty-state">Aucune activité prévue ce jour-là.</p>';
-  }
+      return `
+        <div class="compact-item calendar-event-trigger"
+          data-event-id="${escapeHTML(item.id)}"
+          data-occurrence-date="${item.occurrenceDate}"
+          role="button" tabindex="0">
+          <span class="compact-dot"></span>
+          <div>
+            <strong>${escapeHTML(item.title)}</strong>
+            <small>${details}</small>
+          </div>
+        </div>
+      `;
+    }).join("")
+  : '<p class="empty-state">Aucune activité prévue ce jour-là.</p>';
+
 
   // ==========================================
   // CALENDRIER HEBDOMADAIRE
