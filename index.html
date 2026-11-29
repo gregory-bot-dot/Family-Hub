@@ -376,6 +376,37 @@
           </div>
         </div>
 
+<article class="panel backup-panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">PROTÉGER NOS DONNÉES</p>
+      <h3>Sauvegarde familiale</h3>
+    </div>
+    <span class="stat-icon green">↗</span>
+  </div>
+
+  <p class="subheading">
+    Gardez une copie de vos tâches, rendez-vous, courses et dépenses.
+  </p>
+
+  <div class="add-form">
+    <button class="primary-button" id="exportBackup" type="button">
+      ↓ Télécharger une sauvegarde
+    </button>
+
+    <button class="light-button" id="importBackupButton" type="button">
+      ↑ Restaurer une sauvegarde
+    </button>
+
+    <input id="importBackupFile" type="file"
+      accept=".json,application/json" hidden>
+  </div>
+
+  <p class="notice" id="backupMessage">
+    Pensez à télécharger régulièrement une copie de vos données.
+  </p>
+</article>
+
         <div class="folder-grid">
           <div class="folder-card">
             <span>♡</span><strong>Famille</strong>
