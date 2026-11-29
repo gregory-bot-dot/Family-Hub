@@ -400,7 +400,14 @@
   <button type="button" id="calendarToday" class="calendar-today-button">
     Revenir à aujourd'hui
   </button>
-
+<div class="calendar-view-switch">
+  <button type="button" id="calendarShowMonth" class="active">
+    Vue mois
+  </button>
+  <button type="button" id="calendarShowWeek">
+    Vue semaine
+  </button>
+</div>
   <div class="calendar-weekdays">
     <span>Lun</span>
     <span>Mar</span>
@@ -428,7 +435,29 @@
       <p class="empty-state">Chargement des activités…</p>
     </div>
   </div>
+<!-- VUE HEBDOMADAIRE -->
+<section class="panel calendar-week-view" id="calendarWeekView" hidden>
 
+  <div class="calendar-week-header">
+    <button type="button" id="calendarPrevWeek" aria-label="Semaine précédente">‹</button>
+
+    <div>
+      <p class="eyebrow">VOTRE SEMAINE</p>
+      <h2 id="calendarWeekTitle">Chargement…</h2>
+    </div>
+
+    <button type="button" id="calendarNextWeek" aria-label="Semaine suivante">›</button>
+  </div>
+
+  <button type="button" id="calendarCurrentWeek" class="calendar-today-button">
+    Revenir à cette semaine
+  </button>
+
+  <div id="calendarWeekDays" class="calendar-week-days">
+    <p class="empty-state">Chargement de la semaine…</p>
+  </div>
+
+</section>
 </section>
 
         <article class="panel">
