@@ -511,7 +511,6 @@
     save();
   });
 
-  
   // CALENDRIER ET PLANIFICATIONS
 
   const eventDateInput = document.getElementById("eventDate");
