@@ -826,6 +826,98 @@ let editingEventId = null;
       : '<p class="empty-state">Aucune activité prévue ce jour-là.</p>';
   }
 
+  // ==========================================
+  // CALENDRIER HEBDOMADAIRE
+  // ==========================================
+
+  function getMonday(date) {
+    const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const day = (monday.getDay() + 6) % 7;
+    monday.setDate(monday.getDate() - day);
+    return monday;
+  }
+
+  let calendarWeekStart = getMonday(new Date());
+
+  function renderWeeklyCalendar() {
+    const container = document.getElementById("calendarWeekDays");
+    const title = document.getElementById("calendarWeekTitle");
+
+    if (!container || !title) return;
+
+    const weekEnd = new Date(calendarWeekStart);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+
+    const startISO = localDateISO(calendarWeekStart);
+    const endISO = localDateISO(weekEnd);
+
+    const formatter = new Intl.DateTimeFormat("fr-FR", {
+      day: "numeric",
+      month: "long"
+    });
+
+    title.textContent =
+      formatter.format(calendarWeekStart) + " – " +
+      new Intl.DateTimeFormat("fr-FR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(weekEnd);
+
+    const events = getEventsBetween(startISO, endISO);
+    const todayISO = localDateISO(new Date());
+
+    container.innerHTML = Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(calendarWeekStart);
+      day.setDate(day.getDate() + index);
+
+      const iso = localDateISO(day);
+
+      const dayEvents = events
+        .filter(item => item.occurrenceDate === iso)
+        .sort((a, b) =>
+          String(a.startTime || "").localeCompare(String(b.startTime || ""))
+        );
+
+      const dayTitle = new Intl.DateTimeFormat("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long"
+      }).format(day);
+
+      const eventHTML = dayEvents.length
+        ? dayEvents.map(item => {
+            const time = item.allDay
+              ? "Toute la journée"
+              : item.startTime || "Horaire libre";
+
+            const details = [
+              time,
+              item.person || "Famille",
+              item.location || ""
+            ].filter(Boolean).map(escapeHTML).join(" · ");
+
+            return `
+              <div class="calendar-week-event">
+                <strong>${escapeHTML(item.title)}</strong>
+                <small>${details}</small>
+              </div>
+            `;
+          }).join("")
+        : '<p class="calendar-week-empty">Aucune activité prévue</p>';
+
+      return `
+        <article class="calendar-week-day ${iso === todayISO ? "is-today" : ""}">
+          <div class="calendar-week-day-header">
+            <strong>${escapeHTML(dayTitle)}</strong>
+            <span>${dayEvents.length} activité(s)</span>
+          </div>
+          ${eventHTML}
+        </article>
+      `;
+    }).join("");
+  }
+
   document.getElementById("calendarMonthGrid")
     .addEventListener("click", event => {
       const button = event.target.closest("[data-calendar-date]");
