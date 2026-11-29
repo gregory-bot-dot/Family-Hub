@@ -975,6 +975,56 @@ let editingEventId = null;
     });
 
   // ==========================================
+  // NAVIGATION MOIS / SEMAINE
+  // ==========================================
+
+  const calendarMonthView = document.getElementById("calendarOverview");
+  const calendarWeekView = document.getElementById("calendarWeekView");
+
+  const showMonthButton = document.getElementById("calendarShowMonth");
+  const showWeekButton = document.getElementById("calendarShowWeek");
+
+  function switchCalendarView(view) {
+    const showMonth = view === "month";
+
+    calendarMonthView.hidden = !showMonth;
+    calendarWeekView.hidden = showMonth;
+
+    showMonthButton.classList.toggle("active", showMonth);
+    showWeekButton.classList.toggle("active", !showMonth);
+
+    if (!showMonth) {
+      renderWeeklyCalendar();
+    }
+  }
+
+  showMonthButton.addEventListener("click", () => {
+    switchCalendarView("month");
+  });
+
+  showWeekButton.addEventListener("click", () => {
+    switchCalendarView("week");
+  });
+
+  document.getElementById("calendarPrevWeek")
+    .addEventListener("click", () => {
+      calendarWeekStart.setDate(calendarWeekStart.getDate() - 7);
+      renderWeeklyCalendar();
+    });
+
+  document.getElementById("calendarNextWeek")
+    .addEventListener("click", () => {
+      calendarWeekStart.setDate(calendarWeekStart.getDate() + 7);
+      renderWeeklyCalendar();
+    });
+
+  document.getElementById("calendarCurrentWeek")
+    .addEventListener("click", () => {
+      calendarWeekStart = getMonday(new Date());
+      renderWeeklyCalendar();
+    });
+
+  // ==========================================
   // CHOIX DE RÉCURRENCE
   // ==========================================
 
