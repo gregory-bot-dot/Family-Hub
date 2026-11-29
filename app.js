@@ -916,7 +916,7 @@ let editingEventId = null;
             ].filter(Boolean).map(escapeHTML).join(" · ");
 
             return `
-              <div class="calendar-week-event">
+              <div class="calendar-week-event ${getPersonColorClass(item.person)}">
                 <strong>${escapeHTML(item.title)}</strong>
                 <small>${details}</small>
               </div>
