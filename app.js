@@ -631,10 +631,6 @@
     save();
   });
 
-    event.target.reset();
-    save();
-  });
-
   // PLANNING VISUEL DE LA PAGE D'ACCUEIL
 
   function renderPlanning() {
