@@ -531,7 +531,109 @@
 
     return year + "-" + month + "-" + day;
   }
+  // ==========================================
+  // MOTEUR DES RÉCURRENCES
+  // ==========================================
 
+  function getDayDifference(startDate, targetDate) {
+    const start = new Date(startDate + "T00:00:00Z");
+    const target = new Date(targetDate + "T00:00:00Z");
+
+    return Math.round((target - start) / 86400000);
+  }
+
+  function eventOccursOnDate(item, dateISO) {
+    if (!item || !item.date || dateISO < item.date) {
+      return false;
+    }
+
+    if (item.recurrenceEnd && dateISO > item.recurrenceEnd) {
+      return false;
+    }
+
+    const recurrence = item.recurrence || "none";
+
+    if (recurrence === "none") {
+      return dateISO === item.date;
+    }
+
+    const difference = getDayDifference(item.date, dateISO);
+
+    if (recurrence === "daily") {
+      return difference >= 0;
+    }
+
+    if (recurrence === "weekly") {
+      return difference % 7 === 0;
+    }
+
+    if (recurrence === "biweekly") {
+      return difference % 14 === 0;
+    }
+
+    if (recurrence === "monthly") {
+      const start = new Date(item.date + "T12:00:00");
+      const target = new Date(dateISO + "T12:00:00");
+
+      return (
+        start.getDate() === target.getDate() &&
+        target.getMonth() + target.getFullYear() * 12 >=
+        start.getMonth() + start.getFullYear() * 12
+      );
+    }
+
+    return dateISO === item.date;
+  }
+
+  function getEventsBetween(startISO, endISO) {
+    const results = [];
+    const current = new Date(startISO + "T12:00:00");
+    const end = new Date(endISO + "T12:00:00");
+
+    while (current <= end) {
+      const dateISO = localDateISO(current);
+
+      data.events.forEach(item => {
+        if (eventOccursOnDate(item, dateISO)) {
+          results.push({
+            ...item,
+            occurrenceDate: dateISO
+          });
+        }
+      });
+
+      current.setDate(current.getDate() + 1);
+    }
+
+    return results;
+  }
+
+  // AFFICHAGE DU CHOIX DE RÉCURRENCE
+  const eventRecurrenceInput =
+    document.getElementById("eventRecurrence");
+
+  const eventRecurrenceEndInput =
+    document.getElementById("eventRecurrenceEnd");
+
+  const eventRecurrenceEndField =
+    document.getElementById("eventRecurrenceEndField");
+
+  function updateRecurrenceFields() {
+    const recurring = eventRecurrenceInput.value !== "none";
+
+    eventRecurrenceEndField.hidden = !recurring;
+
+    if (!recurring) {
+      eventRecurrenceEndInput.value = "";
+    }
+  }
+
+  eventRecurrenceInput.addEventListener(
+    "change",
+    updateRecurrenceFields
+  );
+
+  updateRecurrenceFields();
   function updateTimeFields() {
     const disabled = eventAllDayInput.checked;
 
