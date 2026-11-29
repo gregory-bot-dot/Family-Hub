@@ -871,24 +871,39 @@
       : '<p class="empty-state">Votre liste est vide.</p>';
   }
 
-  // AFFICHAGE DU BUDGET
+    // AFFICHAGE DU BUDGET
   function renderBudget() {
     const total = data.expenses.reduce((sum, item) =>
       sum + Number(item.amount || 0), 0
     );
 
+    const now = new Date();
+    const currentMonth = localDateISO(now).slice(0, 7);
+
+    const monthlyTotal = data.expenses
+      .filter(item => item.date && item.date.slice(0, 7) === currentMonth)
+      .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
     const currency = new Intl.NumberFormat("fr-FR", {
       style: "currency",
-      currency: "EUR"
+      currency: "EUR",
+      maximumFractionDigits: 2
     });
 
-    document.getElementById("budgetTotal").textContent = currency.format(total);
+    document.getElementById("budgetTotal").textContent =
+      currency.format(total);
+
+    const monthlyElement = document.getElementById("monthlyExpenseTotal");
+    if (monthlyElement) {
+      monthlyElement.textContent = currency.format(monthlyTotal);
+    }
 
     document.getElementById("budgetList").innerHTML = data.expenses.length
       ? data.expenses.map(item => `
         <div class="item-row">
           <div class="item-main">
             <strong>${escapeHTML(item.label)}</strong>
+            <small>${item.date ? formatDate(item.date) : "Date non renseignée"}</small>
           </div>
           <strong>${currency.format(Number(item.amount || 0))}</strong>
           <button class="delete-button" data-delete="expenses"
@@ -897,6 +912,7 @@
       `).join("")
       : '<p class="empty-state">Aucune dépense saisie.</p>';
   }
+    
 
   // ACTIONS SUR LES LISTES
   document.addEventListener("click", event => {
@@ -942,14 +958,54 @@
       }
     }
   });
+  // RÉSUMÉ HEBDOMADAIRE DU TABLEAU DE BORD
+  function renderDashboardSummary() {
+    const today = new Date();
+    const monday = new Date(today);
+    const day = monday.getDay();
 
-  function renderAll() {
-  renderTasks();
-  renderEvents();
-  renderPlanning();
-  renderShopping();
-  renderBudget();
-}
+    monday.setDate(monday.getDate() - (day === 0 ? 6 : day - 1));
+    monday.setHours(0, 0, 0, 0);
+
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+
+    const mondayISO = localDateISO(monday);
+    const sundayISO = localDateISO(sunday);
+
+    const weekEvents = data.events.filter(item =>
+      item.date >= mondayISO && item.date <= sundayISO
+    ).length;
+
+    const pendingTasks = data.tasks.filter(item => !item.done).length;
+    const pendingShopping = data.shopping.filter(item => !item.done).length;
+
+    const currentMonth = localDateISO(today).slice(0, 7);
+
+    const monthlyTotal = data.expenses
+      .filter(item => item.date && item.date.slice(0, 7) === currentMonth)
+      .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+    const currency = new Intl.NumberFormat("fr-FR", {
+      style: "currency",
+      currency: "EUR",
+      maximumFractionDigits: 0
+    });
+
+    document.getElementById("weekTaskCount").textContent = pendingTasks;
+    document.getElementById("weekEventCount").textContent = weekEvents;
+    document.getElementById("weekShoppingCount").textContent = pendingShopping;
+    document.getElementById("weekExpenseTotal").textContent =
+      currency.format(monthlyTotal);
+  }
+    function renderAll() {
+    renderTasks();
+    renderEvents();
+    renderPlanning();
+    renderShopping();
+    renderBudget();
+    renderDashboardSummary();
+  }
 
   // DÉMARRAGE
   renderAll();
