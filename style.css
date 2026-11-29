@@ -1144,3 +1144,136 @@ body.authenticated .auth-gate{display:none}
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* FAMILY HUB — VUE HEBDOMADAIRE */
+
+.calendar-view-switch {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 4px;
+  background: var(--green-soft);
+  border-radius: 13px;
+}
+
+.calendar-view-switch button {
+  flex: 1;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px;
+  background: transparent;
+  color: var(--green-dark);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.calendar-view-switch button.active {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+
+.calendar-week-view {
+  margin-bottom: 20px;
+}
+
+.calendar-week-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.calendar-week-header h2 {
+  margin: 3px 0 0;
+  font-size: 19px;
+  text-transform: capitalize;
+  text-align: center;
+}
+
+.calendar-week-header button {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fff;
+  color: var(--green-dark);
+  font-size: 27px;
+  cursor: pointer;
+}
+
+.calendar-week-days {
+  display: grid;
+  gap: 10px;
+}
+
+.calendar-week-day {
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.calendar-week-day.is-today {
+  border-color: var(--green-dark);
+  background: var(--green-soft);
+}
+
+.calendar-week-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.calendar-week-day-header strong {
+  font-size: 14px;
+  text-transform: capitalize;
+}
+
+.calendar-week-day-header span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.calendar-week-event {
+  padding: 9px 10px;
+  margin-top: 7px;
+  border-radius: 10px;
+  background: var(--green-soft);
+  font-size: 13px;
+}
+
+.calendar-week-event strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.calendar-week-event small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.calendar-week-empty {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 5px 0;
+}
+
+.calendar-week-view[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  .calendar-week-view {
+    padding: 14px;
+  }
+
+  .calendar-week-day {
+    padding: 11px;
+  }
+}
