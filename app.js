@@ -273,6 +273,124 @@
     }, 250);
   }
 
+  // ==========================================
+  // SAUVEGARDE ET RESTAURATION FAMILIALE
+  // ==========================================
+
+  const exportBackupButton = document.getElementById("exportBackup");
+  const importBackupButton = document.getElementById("importBackupButton");
+  const importBackupFile = document.getElementById("importBackupFile");
+  const backupMessage = document.getElementById("backupMessage");
+
+  function setBackupMessage(message, type = "") {
+    if (!backupMessage) return;
+
+    backupMessage.textContent = message;
+    backupMessage.className = "notice" + (type ? " " + type : "");
+  }
+
+  if (exportBackupButton) {
+    exportBackupButton.addEventListener("click", () => {
+      try {
+        const backup = {
+          format: "family-hub-backup",
+          version: 1,
+          createdAt: new Date().toISOString(),
+          data: normalizeData(data)
+        };
+
+        const blob = new Blob(
+          [JSON.stringify(backup, null, 2)],
+          { type: "application/json" }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        const date = new Date().toISOString().slice(0, 10);
+
+        link.href = url;
+        link.download = `family-hub-sauvegarde-${date}.json`;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(url);
+
+        setBackupMessage(
+          "Sauvegarde téléchargée avec succès.",
+          "success"
+        );
+      } catch (error) {
+        console.error("Erreur export :", error);
+        setBackupMessage(
+          "Impossible de créer la sauvegarde.",
+          "error"
+        );
+      }
+    });
+  }
+
+  if (importBackupButton && importBackupFile) {
+    importBackupButton.addEventListener("click", () => {
+      importBackupFile.click();
+    });
+
+    importBackupFile.addEventListener("change", async () => {
+      const file = importBackupFile.files?.[0];
+
+      if (!file) return;
+
+      try {
+        const content = await file.text();
+        const backup = JSON.parse(content);
+
+        if (
+          backup.format !== "family-hub-backup" ||
+          !backup.data ||
+          !Array.isArray(backup.data.tasks) ||
+          !Array.isArray(backup.data.events) ||
+          !Array.isArray(backup.data.shopping) ||
+          !Array.isArray(backup.data.expenses)
+        ) {
+          throw new Error("Format de sauvegarde invalide.");
+        }
+
+        const confirmed = window.confirm(
+          "Attention : cette restauration va remplacer les données actuelles " +
+          "par celles du fichier sélectionné. " +
+          "Télécharge une sauvegarde actuelle avant de continuer. " +
+          "Souhaites-tu vraiment poursuivre ?"
+        );
+
+        if (!confirmed) {
+          setBackupMessage("Restauration annulée.");
+          return;
+        }
+
+        data = normalizeData(backup.data);
+
+        save();
+
+        setBackupMessage(
+          "Sauvegarde restaurée. Les données sont enregistrées.",
+          "success"
+        );
+
+      } catch (error) {
+        console.error("Erreur restauration :", error);
+
+        setBackupMessage(
+          "Fichier invalide ou impossible à lire. Aucune donnée restaurée.",
+          "error"
+        );
+      } finally {
+        importBackupFile.value = "";
+      }
+    });
+  }
+
   // OUTILS
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
