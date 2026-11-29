@@ -800,3 +800,60 @@ body.authenticated .auth-gate{display:none}
     padding-bottom: 15px;
   }
 }
+/* ==========================================
+   FAMILY HUB — MENU PLUS
+========================================== */
+
+.mobile-more-menu {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .mobile-more-menu {
+    position: fixed;
+    right: 12px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    z-index: 40;
+
+    width: 225px;
+    padding: 8px;
+
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    box-shadow: 0 10px 35px rgba(43, 63, 51, 0.16);
+
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mobile-more-menu.show {
+    display: flex;
+  }
+
+  .mobile-more-menu button,
+  .mobile-more-menu a {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 13px;
+
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .mobile-more-menu button:active,
+  .mobile-more-menu a:active {
+    background: var(--green-soft);
+  }
+}
