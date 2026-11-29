@@ -1339,14 +1339,17 @@
   // AFFICHAGE GLOBAL
   // ==========================================
 
+  
   function renderAll() {
     renderTasks();
     renderEvents();
+    renderDailyPriorities();
     renderPlanning();
     renderShopping();
     renderBudget();
     renderDashboardSummary();
   }
+
 
   // ==========================================
   // DÉMARRAGE
