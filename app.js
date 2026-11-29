@@ -782,9 +782,14 @@ let editingEventId = null;
         iso === calendarSelectedDate ? "selected" : ""
       ].filter(Boolean).join(" ");
 
-      const dots = Array.from({
-        length: Math.min(dayEvents.length, 3)
-      }, () => '<span class="calendar-day-dot"></span>').join("");
+       
+      const dots = dayEvents
+        .slice(0, 3)
+        .map(item =>
+          `<span class="calendar-day-dot ${getPersonColorClass(item.person)}"></span>`
+        )
+        .join("");
+
 
       return `
         <button type="button"
