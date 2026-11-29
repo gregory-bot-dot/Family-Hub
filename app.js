@@ -102,7 +102,10 @@
 
   function initializeFirebase() {
     if (!window.firebase) {
-      setAuthMessage("Impossible de charger Firebase. Vérifiez votre connexion internet.", "error");
+      setAuthMessage(
+        "Impossible de charger Firebase. Vérifiez votre connexion internet.",
+        "error"
+      );
       return false;
     }
 
@@ -117,59 +120,90 @@
       return true;
     } catch (error) {
       console.error(error);
-      setAuthMessage("Erreur lors de l'initialisation de Firebase.", "error");
+      setAuthMessage(
+        "Erreur lors de l'initialisation de Firebase.",
+        "error"
+      );
       return false;
     }
   }
 
+  // ==========================================
   // AUTHENTIFICATION
+  // ==========================================
+
   function initializeAuthentication() {
+    const loginForm = document.getElementById("loginForm");
+
+    if (!loginForm) {
+      console.error("Formulaire de connexion introuvable.");
+      return;
+    }
+
     if (!initializeFirebase()) return;
 
-    document.getElementById("loginForm").addEventListener("submit", async event => {
+    // Empêche Safari de recharger la page à l'envoi du formulaire.
+    loginForm.addEventListener("submit", async event => {
       event.preventDefault();
 
       const email = document.getElementById("loginEmail").value.trim();
       const password = document.getElementById("loginPassword").value;
 
-      if (!email || !password) return;
+      if (!email || !password) {
+        setAuthMessage("Veuillez remplir les deux champs.", "error");
+        return;
+      }
 
       setLoginLoading(true);
       setAuthMessage("Vérification de vos identifiants...");
 
       try {
         await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-await auth.signInWithEmailAndPassword(email, password);
+        await auth.signInWithEmailAndPassword(email, password);
       } catch (error) {
-        console.error(error);
+        console.error("Erreur de connexion Firebase :", error);
         setAuthMessage(getAuthError(error), "error");
         setLoginLoading(false);
       }
     });
 
-    document.getElementById("resetPassword").addEventListener("click", async () => {
-      const email = document.getElementById("loginEmail").value.trim();
+    const resetPasswordButton = document.getElementById("resetPassword");
 
-      if (!email) {
-        setAuthMessage("Saisissez d'abord votre adresse e-mail.", "error");
-        return;
-      }
+    if (resetPasswordButton) {
+      resetPasswordButton.addEventListener("click", async () => {
+        const email = document.getElementById("loginEmail").value.trim();
 
-      try {
-        await auth.sendPasswordResetEmail(email);
-        setAuthMessage("Un e-mail de réinitialisation vient de vous être envoyé.", "success");
-      } catch (error) {
-        setAuthMessage(getAuthError(error), "error");
-      }
-    });
+        if (!email) {
+          setAuthMessage(
+            "Saisissez d'abord votre adresse e-mail.",
+            "error"
+          );
+          return;
+        }
 
-    document.getElementById("logoutButton").addEventListener("click", async () => {
-      try {
-        await auth.signOut();
-      } catch (error) {
-        console.error(error);
-      }
-    });
+        try {
+          await auth.sendPasswordResetEmail(email);
+          setAuthMessage(
+            "Un e-mail de réinitialisation vient de vous être envoyé.",
+            "success"
+          );
+        } catch (error) {
+          setAuthMessage(getAuthError(error), "error");
+        }
+      });
+    }
+
+    const logoutButton = document.getElementById("logoutButton");
+
+    if (logoutButton) {
+      logoutButton.addEventListener("click", async () => {
+        try {
+          await auth.signOut();
+        } catch (error) {
+          console.error(error);
+        }
+      });
+    }
 
     auth.onAuthStateChanged(async user => {
       currentUser = user;
@@ -186,12 +220,16 @@ await auth.signInWithEmailAndPassword(email, password);
       if (user.uid !== ADMIN_UID) {
         await auth.signOut();
         hideApplication();
-        setAuthMessage("Ce compte n'est pas autorisé à accéder à FAMILY HUB.", "error");
+        setAuthMessage(
+          "Ce compte n'est pas autorisé à accéder à FAMILY HUB.",
+          "error"
+        );
         return;
       }
 
       setAuthMessage("Connexion réussie.", "success");
       showApplication();
+
       await startCloudSync(user);
     });
   }
@@ -204,13 +242,19 @@ await auth.signInWithEmailAndPassword(email, password);
       "auth/invalid-credential": "Adresse e-mail ou mot de passe incorrect.",
       "auth/too-many-requests": "Trop de tentatives. Réessayez plus tard.",
       "auth/network-request-failed": "Problème de connexion internet.",
-      "auth/email-not-found": "Aucun compte ne correspond à cette adresse."
+      "auth/email-not-found": "Aucun compte ne correspond à cette adresse.",
+      "auth/operation-not-allowed": "La connexion par e-mail n'est pas activée.",
+      "auth/web-storage-unsupported": "Safari ne permet pas de conserver la session. Vérifiez ses réglages de confidentialité."
     };
 
-    return messages[error.code] || "Une erreur est survenue : " + error.message;
+    return messages[error.code] ||
+      "Une erreur est survenue : " + error.message;
   }
 
+  // ==========================================
   // SYNCHRONISATION CLOUD
+  // ==========================================
+
   async function startCloudSync(user) {
     if (!database || !user) return;
 
@@ -227,13 +271,14 @@ await auth.signInWithEmailAndPassword(email, password);
         localSave();
         renderAll();
       } else {
-        // Première connexion : transfert des données locales vers Firebase.
         await userRef.set(data);
       }
 
       if (!currentUser || currentUser.uid !== user.uid) return;
 
       syncReady = true;
+
+      userRef.off("value");
 
       userRef.on("value", snapshot => {
         if (!currentUser || currentUser.uid !== user.uid) return;
@@ -244,14 +289,23 @@ await auth.signInWithEmailAndPassword(email, password);
         renderAll();
       }, error => {
         console.error("Erreur de synchronisation :", error);
-        setAuthMessage("Synchronisation interrompue. Vérifiez les règles Firebase.", "error");
+        setAuthMessage(
+          "Synchronisation interrompue. Vérifiez les règles Firebase.",
+          "error"
+        );
       });
 
-      setAuthMessage("Vos données sont synchronisées avec le cloud.", "success");
+      setAuthMessage(
+        "Vos données sont synchronisées avec le cloud.",
+        "success"
+      );
 
     } catch (error) {
       console.error("Erreur Firebase :", error);
-      setAuthMessage("Impossible de charger les données. Vérifiez les règles de la base Firebase.", "error");
+      setAuthMessage(
+        "Impossible de charger les données. Vérifiez les règles de la base Firebase.",
+        "error"
+      );
     }
   }
 
@@ -261,7 +315,6 @@ await auth.signInWithEmailAndPassword(email, password);
 
     if (!syncReady || !userRef || !currentUser) return;
 
-    // Regroupe les changements rapides pour éviter trop d'écritures.
     clearTimeout(saveTimer);
 
     saveTimer = setTimeout(async () => {
@@ -269,7 +322,10 @@ await auth.signInWithEmailAndPassword(email, password);
         await userRef.set(data);
       } catch (error) {
         console.error("Erreur d'enregistrement cloud :", error);
-        setAuthMessage("La sauvegarde cloud a échoué. Vérifiez votre connexion.", "error");
+        setAuthMessage(
+          "La sauvegarde cloud a échoué. Vérifiez votre connexion.",
+          "error"
+        );
       }
     }, 250);
   }
@@ -307,7 +363,6 @@ await auth.signInWithEmailAndPassword(email, password);
 
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
-
         const date = new Date().toISOString().slice(0, 10);
 
         link.href = url;
@@ -371,7 +426,6 @@ await auth.signInWithEmailAndPassword(email, password);
         }
 
         data = normalizeData(backup.data);
-
         save();
 
         setBackupMessage(
@@ -392,7 +446,10 @@ await auth.signInWithEmailAndPassword(email, password);
     });
   }
 
+  // ==========================================
   // OUTILS
+  // ==========================================
+
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
       "&": "&amp;",
@@ -419,6 +476,18 @@ await auth.signInWithEmailAndPassword(email, password);
     return Date.now() + "-" + Math.random().toString(16).slice(2);
   }
 
+  function localDateISO(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return year + "-" + month + "-" + day;
+  }
+
+  // ==========================================
+  // DATES ET EN-TÊTES
+  // ==========================================
+
   const today = new Date();
 
   const todayText = new Intl.DateTimeFormat("fr-FR", {
@@ -437,7 +506,10 @@ await auth.signInWithEmailAndPassword(email, password);
       year: "numeric"
     }).format(today);
 
+  // ==========================================
   // NAVIGATION
+  // ==========================================
+
   const pageLabels = {
     home: "Accueil",
     calendar: "Calendrier",
@@ -491,7 +563,10 @@ await auth.signInWithEmailAndPassword(email, password);
 
   overlay.addEventListener("click", closeMenu);
 
+  // ==========================================
   // TÂCHES
+  // ==========================================
+
   document.getElementById("taskForm").addEventListener("submit", event => {
     event.preventDefault();
 
@@ -512,7 +587,9 @@ await auth.signInWithEmailAndPassword(email, password);
     save();
   });
 
+  // ==========================================
   // CALENDRIER ET PLANIFICATIONS
+  // ==========================================
 
   const eventDateInput = document.getElementById("eventDate");
   const eventAllDayInput = document.getElementById("eventAllDay");
@@ -525,13 +602,6 @@ await auth.signInWithEmailAndPassword(email, password);
   eventStartInput.value = "09:00";
   eventEndInput.value = "10:00";
 
-  function localDateISO(date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-
-    return year + "-" + month + "-" + day;
-  }
   // ==========================================
   // MOTEUR DES RÉCURRENCES
   // ==========================================
@@ -609,7 +679,10 @@ await auth.signInWithEmailAndPassword(email, password);
     return results;
   }
 
-  // AFFICHAGE DU CHOIX DE RÉCURRENCE
+  // ==========================================
+  // CHOIX DE RÉCURRENCE
+  // ==========================================
+
   const eventRecurrenceInput =
     document.getElementById("eventRecurrence");
 
@@ -635,6 +708,7 @@ await auth.signInWithEmailAndPassword(email, password);
   );
 
   updateRecurrenceFields();
+
   function updateTimeFields() {
     const disabled = eventAllDayInput.checked;
 
@@ -655,7 +729,7 @@ await auth.signInWithEmailAndPassword(email, password);
     document.getElementById("eventTitle").focus();
   });
 
-    document.getElementById("eventForm").addEventListener("submit", event => {
+  document.getElementById("eventForm").addEventListener("submit", event => {
     event.preventDefault();
 
     const title = document.getElementById("eventTitle").value.trim();
@@ -707,8 +781,10 @@ await auth.signInWithEmailAndPassword(email, password);
     save();
   });
 
-
+  // ==========================================
   // COURSES
+  // ==========================================
+
   document.getElementById("shoppingForm").addEventListener("submit", event => {
     event.preventDefault();
 
@@ -726,7 +802,10 @@ await auth.signInWithEmailAndPassword(email, password);
     save();
   });
 
-    // BUDGET
+  // ==========================================
+  // BUDGET
+  // ==========================================
+
   document.getElementById("budgetForm").addEventListener("submit", event => {
     event.preventDefault();
 
@@ -746,7 +825,9 @@ await auth.signInWithEmailAndPassword(email, password);
     save();
   });
 
+  // ==========================================
   // PLANNING VISUEL DE LA PAGE D'ACCUEIL
+  // ==========================================
 
   function renderPlanning() {
     const daysContainer = document.getElementById("planningDays");
@@ -772,17 +853,16 @@ await auth.signInWithEmailAndPassword(email, password);
         year: "numeric"
       }).format(selected);
 
-     const dayEvents = data.events
-      .filter(item =>
-        eventOccursOnDate(item, selectedPlanningDate)
-      )
-      .sort((a, b) => {
-        if (a.allDay && !b.allDay) return -1;
-        if (!a.allDay && b.allDay) return 1;
+    const dayEvents = getEventsBetween(
+      selectedPlanningDate,
+      selectedPlanningDate
+    ).sort((a, b) => {
+      if (a.allDay && !b.allDay) return -1;
+      if (!a.allDay && b.allDay) return 1;
 
-        return String(a.startTime || "")
-          .localeCompare(String(b.startTime || ""));
-      });
+      return String(a.startTime || "")
+        .localeCompare(String(b.startTime || ""));
+    });
 
     document.getElementById("planningDayCount").textContent =
       dayEvents.length +
@@ -837,7 +917,6 @@ await auth.signInWithEmailAndPassword(email, password);
 
           return `
             <article class="planning-event ${item.allDay ? "all-day" : ""}">
-
               <div class="planning-event-time">
                 ${escapeHTML(time)}
               </div>
@@ -857,7 +936,6 @@ await auth.signInWithEmailAndPassword(email, password);
                   ? `<p class="planning-event-notes">${escapeHTML(item.notes)}</p>`
                   : ""}
               </div>
-
             </article>
           `;
         }).join("")
@@ -878,7 +956,64 @@ await auth.signInWithEmailAndPassword(email, password);
 
     renderPlanning();
   });
+
+  // ==========================================
+  // AFFICHAGE DES TÂCHES
+  // ==========================================
+
+  function renderTasks() {
+    const pending = data.tasks.filter(item => !item.done);
+    const taskCount = document.getElementById("taskCount");
+    const tasksList = document.getElementById("tasksList");
+    const homeTasks = document.getElementById("homeTasks");
+
+    if (taskCount) {
+      taskCount.textContent = pending.length;
+    }
+
+    if (tasksList) {
+      tasksList.innerHTML = data.tasks.length
+        ? data.tasks.map(item => `
+          <div class="item-row ${item.done ? "done" : ""}">
+            <button type="button"
+              class="check-button ${item.done ? "checked" : ""}"
+              data-task-toggle="${escapeHTML(item.id)}"
+              aria-label="Changer le statut">${item.done ? "✓" : ""}</button>
+
+            <div class="item-main">
+              <strong>${escapeHTML(item.title)}</strong>
+              <small>${escapeHTML(item.person || "Famille")}</small>
+            </div>
+
+            <button type="button"
+              class="delete-button"
+              data-delete="tasks"
+              data-id="${escapeHTML(item.id)}"
+              aria-label="Supprimer">×</button>
+          </div>
+        `).join("")
+        : '<p class="empty-state">Aucune tâche enregistrée.</p>';
+    }
+
+    if (homeTasks) {
+      homeTasks.innerHTML = pending.length
+        ? pending.slice(0, 4).map(item => `
+          <div class="compact-item">
+            <span class="compact-dot"></span>
+            <div>
+              <strong>${escapeHTML(item.title)}</strong>
+              <small>${escapeHTML(item.person || "Famille")}</small>
+            </div>
+          </div>
+        `).join("")
+        : '<p class="empty-state">Aucune tâche pour le moment.</p>';
+    }
+  }
+
+  // ==========================================
   // AFFICHAGE DU CALENDRIER
+  // ==========================================
+
   function renderEvents() {
     const sorted = [...data.events].sort((a, b) =>
       String(a.date).localeCompare(String(b.date))
@@ -958,7 +1093,10 @@ await auth.signInWithEmailAndPassword(email, password);
       : '<p class="empty-state">Aucun rendez-vous enregistré.</p>';
   }
 
+  // ==========================================
   // AFFICHAGE DES COURSES
+  // ==========================================
+
   function renderShopping() {
     document.getElementById("shoppingCount").textContent =
       data.shopping.filter(item => !item.done).length;
@@ -969,17 +1107,24 @@ await auth.signInWithEmailAndPassword(email, password);
           <button class="check-button ${item.done ? "checked" : ""}"
             data-shopping-toggle="${escapeHTML(item.id)}"
             aria-label="Changer le statut">${item.done ? "✓" : ""}</button>
+
           <div class="item-main">
             <strong>${escapeHTML(item.title)}</strong>
           </div>
-          <button class="delete-button" data-delete="shopping"
-            data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+
+          <button class="delete-button"
+            data-delete="shopping"
+            data-id="${escapeHTML(item.id)}"
+            aria-label="Supprimer">×</button>
         </div>
       `).join("")
       : '<p class="empty-state">Votre liste est vide.</p>';
   }
 
-    // AFFICHAGE DU BUDGET
+  // ==========================================
+  // AFFICHAGE DU BUDGET
+  // ==========================================
+
   function renderBudget() {
     const total = data.expenses.reduce((sum, item) =>
       sum + Number(item.amount || 0), 0
@@ -1002,6 +1147,7 @@ await auth.signInWithEmailAndPassword(email, password);
       currency.format(total);
 
     const monthlyElement = document.getElementById("monthlyExpenseTotal");
+
     if (monthlyElement) {
       monthlyElement.textContent = currency.format(monthlyTotal);
     }
@@ -1013,16 +1159,22 @@ await auth.signInWithEmailAndPassword(email, password);
             <strong>${escapeHTML(item.label)}</strong>
             <small>${item.date ? formatDate(item.date) : "Date non renseignée"}</small>
           </div>
+
           <strong>${currency.format(Number(item.amount || 0))}</strong>
-          <button class="delete-button" data-delete="expenses"
-            data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+
+          <button class="delete-button"
+            data-delete="expenses"
+            data-id="${escapeHTML(item.id)}"
+            aria-label="Supprimer">×</button>
         </div>
       `).join("")
       : '<p class="empty-state">Aucune dépense saisie.</p>';
   }
-    
 
+  // ==========================================
   // ACTIONS SUR LES LISTES
+  // ==========================================
+
   document.addEventListener("click", event => {
     const taskButton = event.target.closest("[data-task-toggle]");
 
@@ -1066,7 +1218,11 @@ await auth.signInWithEmailAndPassword(email, password);
       }
     }
   });
+
+  // ==========================================
   // RÉSUMÉ HEBDOMADAIRE DU TABLEAU DE BORD
+  // ==========================================
+
   function renderDashboardSummary() {
     const today = new Date();
     const monday = new Date(today);
@@ -1107,7 +1263,12 @@ await auth.signInWithEmailAndPassword(email, password);
     document.getElementById("weekExpenseTotal").textContent =
       currency.format(monthlyTotal);
   }
-    function renderAll() {
+
+  // ==========================================
+  // AFFICHAGE GLOBAL
+  // ==========================================
+
+  function renderAll() {
     renderTasks();
     renderEvents();
     renderPlanning();
@@ -1116,9 +1277,14 @@ await auth.signInWithEmailAndPassword(email, password);
     renderDashboardSummary();
   }
 
+  // ==========================================
   // DÉMARRAGE
-  renderAll();
+  // ==========================================
+
+  // L'authentification est initialisée avant le premier affichage.
+  // Une erreur dans un module d'affichage ne bloque donc plus le formulaire.
   hideApplication();
   initializeAuthentication();
+  renderAll();
 
 })();
