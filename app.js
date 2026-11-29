@@ -1080,8 +1080,9 @@
     const mondayISO = localDateISO(monday);
     const sundayISO = localDateISO(sunday);
 
-    const weekEvents = data.events.filter(item =>
-      item.date >= mondayISO && item.date <= sundayISO
+    const weekEvents = getEventsBetween(
+      mondayISO,
+      sundayISO
     ).length;
 
     const pendingTasks = data.tasks.filter(item => !item.done).length;
