@@ -809,7 +809,7 @@
 
     document.getElementById("eventCount").textContent = sorted.length;
 
-    const todayISO = new Date().toISOString().slice(0, 10);
+    const todayISO = localDateISO(new Date());
 
     const upcoming = sorted.filter(item => item.date >= todayISO);
 
@@ -828,13 +828,19 @@
     document.getElementById("eventsList").innerHTML = sorted.length
       ? sorted.map(item => `
         <div class="item-row">
-          <div class="item-main">
-            <strong>${escapeHTML(item.title)}</strong>
-            <small>${formatDate(item.date)} · ${escapeHTML(item.person || "Famille")}</small>
-          </div>
-          <button class="delete-button" data-delete="events"
-            data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
-        </div>
+  <div class="item-main">
+    <strong>${escapeHTML(item.title)}</strong>
+    <small>
+      ${formatDate(item.date)} · ${escapeHTML(item.person || "Famille")}
+      ${item.allDay ? " · Toute la journée" :
+        item.startTime ? " · " + escapeHTML(item.startTime) +
+        (item.endTime ? "–" + escapeHTML(item.endTime) : "") : ""}
+      ${item.location ? " · " + escapeHTML(item.location) : ""}
+    </small>
+  </div>
+  <button class="delete-button" data-delete="events"
+    data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+</div>
       `).join("")
       : '<p class="empty-state">Aucun rendez-vous enregistré.</p>';
   }
@@ -933,11 +939,12 @@
   });
 
   function renderAll() {
-    renderTasks();
-    renderEvents();
-    renderShopping();
-    renderBudget();
-  }
+  renderTasks();
+  renderEvents();
+  renderPlanning();
+  renderShopping();
+  renderBudget();
+}
 
   // DÉMARRAGE
   renderAll();
