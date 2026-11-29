@@ -501,10 +501,16 @@
   </div>
 
   <div class="form-field form-field-wide">
-    <button class="primary-button" type="submit">
-      ＋ Enregistrer la planification
-    </button>
-  </div>
+    <div class="event-form-actions">
+  <button class="primary-button" id="eventSubmitButton" type="submit">
+    ＋ Enregistrer la planification
+  </button>
+
+  <button class="calendar-cancel-edit" id="cancelEventEdit"
+    type="button" hidden>
+    Annuler la modification
+  </button>
+</div>
 </form>
 
           <div id="eventsList" class="item-list"></div>
