@@ -654,7 +654,7 @@
     document.getElementById("eventTitle").focus();
   });
 
-  document.getElementById("eventForm").addEventListener("submit", event => {
+    document.getElementById("eventForm").addEventListener("submit", event => {
     event.preventDefault();
 
     const title = document.getElementById("eventTitle").value.trim();
@@ -665,10 +665,18 @@
     const startTime = allDay ? "" : eventStartInput.value;
     const endTime = allDay ? "" : eventEndInput.value;
 
+    const recurrence = eventRecurrenceInput.value;
+    const recurrenceEnd = eventRecurrenceEndInput.value;
+
     if (!title || !date) return;
 
     if (!allDay && startTime && endTime && endTime <= startTime) {
       alert("L'heure de fin doit être après l'heure de début.");
+      return;
+    }
+
+    if (recurrenceEnd && recurrenceEnd < date) {
+      alert("La date de fin doit être après la date de départ.");
       return;
     }
 
@@ -681,7 +689,9 @@
       startTime,
       endTime,
       location: document.getElementById("eventLocation").value.trim(),
-      notes: document.getElementById("eventNotes").value.trim()
+      notes: document.getElementById("eventNotes").value.trim(),
+      recurrence,
+      recurrenceEnd
     });
 
     event.target.reset();
@@ -691,6 +701,8 @@
     eventEndInput.value = "10:00";
 
     updateTimeFields();
+    updateRecurrenceFields();
+
     save();
   });
 
@@ -759,8 +771,10 @@
         year: "numeric"
       }).format(selected);
 
-    const dayEvents = data.events
-      .filter(item => item.date === selectedPlanningDate)
+     const dayEvents = data.events
+      .filter(item =>
+        eventOccursOnDate(item, selectedPlanningDate)
+      )
       .sort((a, b) => {
         if (a.allDay && !b.allDay) return -1;
         if (!a.allDay && b.allDay) return 1;
@@ -863,46 +877,6 @@
 
     renderPlanning();
   });
-
-  // AFFICHAGE DES TÂCHES
-  function renderTasks() {
-    const pending = data.tasks.filter(task => !task.done);
-
-    document.getElementById("taskCount").textContent = pending.length;
-
-    const home = document.getElementById("homeTasks");
-
-    home.innerHTML = pending.length
-      ? pending.slice(0, 4).map(task => `
-        <div class="compact-item">
-          <span class="compact-dot"></span>
-          <div>
-            <strong>${escapeHTML(task.title)}</strong>
-            <small>${escapeHTML(task.person || "Famille")}</small>
-          </div>
-        </div>
-      `).join("")
-      : '<p class="empty-state">Aucune tâche en attente. Profitez-en !</p>';
-
-    const list = document.getElementById("tasksList");
-
-    list.innerHTML = data.tasks.length
-      ? data.tasks.map(task => `
-        <div class="item-row ${task.done ? "done" : ""}">
-          <button class="check-button ${task.done ? "checked" : ""}"
-            data-task-toggle="${escapeHTML(task.id)}"
-            aria-label="Changer le statut">${task.done ? "✓" : ""}</button>
-          <div class="item-main">
-            <strong>${escapeHTML(task.title)}</strong>
-            <small>${escapeHTML(task.person || "Famille")}</small>
-          </div>
-          <button class="delete-button" data-delete="tasks"
-            data-id="${escapeHTML(task.id)}" aria-label="Supprimer">×</button>
-        </div>
-      `).join("")
-      : '<p class="empty-state">Aucune tâche pour le moment.</p>';
-  }
-
   // AFFICHAGE DU CALENDRIER
   function renderEvents() {
     const sorted = [...data.events].sort((a, b) =>
@@ -913,7 +887,20 @@
 
     const todayISO = localDateISO(new Date());
 
-    const upcoming = sorted.filter(item => item.date >= todayISO);
+    const future = new Date();
+    future.setDate(future.getDate() + 90);
+
+    const upcoming = getEventsBetween(
+      todayISO,
+      localDateISO(future)
+    ).sort((a, b) =>
+      String(a.occurrenceDate).localeCompare(
+        String(b.occurrenceDate)
+      ) ||
+      String(a.startTime || "").localeCompare(
+        String(b.startTime || "")
+      )
+    );
 
     document.getElementById("homeEvents").innerHTML = upcoming.length
       ? upcoming.slice(0, 4).map(item => `
@@ -921,29 +908,52 @@
           <span class="compact-dot"></span>
           <div>
             <strong>${escapeHTML(item.title)}</strong>
-            <small>${formatDate(item.date)} · ${escapeHTML(item.person || "Famille")}</small>
+            <small>
+              ${formatDate(item.occurrenceDate)} ·
+              ${escapeHTML(item.person || "Famille")}
+            </small>
           </div>
         </div>
       `).join("")
       : '<p class="empty-state">Aucun rendez-vous à venir.</p>';
 
     document.getElementById("eventsList").innerHTML = sorted.length
-      ? sorted.map(item => `
-        <div class="item-row">
-  <div class="item-main">
-    <strong>${escapeHTML(item.title)}</strong>
-    <small>
-      ${formatDate(item.date)} · ${escapeHTML(item.person || "Famille")}
-      ${item.allDay ? " · Toute la journée" :
-        item.startTime ? " · " + escapeHTML(item.startTime) +
-        (item.endTime ? "–" + escapeHTML(item.endTime) : "") : ""}
-      ${item.location ? " · " + escapeHTML(item.location) : ""}
-    </small>
-  </div>
-  <button class="delete-button" data-delete="events"
-    data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
-</div>
-      `).join("")
+      ? sorted.map(item => {
+          const recurrenceLabels = {
+            daily: "Tous les jours",
+            weekly: "Toutes les semaines",
+            biweekly: "Toutes les 2 semaines",
+            monthly: "Tous les mois"
+          };
+
+          const recurrenceLabel =
+            recurrenceLabels[item.recurrence] || "";
+
+          return `
+            <div class="item-row">
+              <div class="item-main">
+                <strong>${escapeHTML(item.title)}</strong>
+                <small>
+                  ${formatDate(item.date)} ·
+                  ${escapeHTML(item.person || "Famille")}
+                  ${item.allDay ? " · Toute la journée" :
+                    item.startTime ? " · " + escapeHTML(item.startTime) +
+                    (item.endTime ? "–" + escapeHTML(item.endTime) : "") : ""}
+                  ${item.location ? " · " + escapeHTML(item.location) : ""}
+                  ${recurrenceLabel ? " · 🔁 " + recurrenceLabel : ""}
+                  ${item.recurrenceEnd
+                    ? " · Jusqu'au " + formatDate(item.recurrenceEnd)
+                    : ""}
+                </small>
+              </div>
+
+              <button class="delete-button"
+                data-delete="events"
+                data-id="${escapeHTML(item.id)}"
+                aria-label="Supprimer">×</button>
+            </div>
+          `;
+        }).join("")
       : '<p class="empty-state">Aucun rendez-vous enregistré.</p>';
   }
 
