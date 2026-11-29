@@ -919,7 +919,11 @@ let editingEventId = null;
             ].filter(Boolean).map(escapeHTML).join(" · ");
 
             return `
-              <div class="calendar-week-event ${getPersonColorClass(item.person)}">
+              return `
+              <div class="calendar-week-event ${getPersonColorClass(item.person)}"
+                data-event-id="${escapeHTML(item.id)}"
+                data-occurrence-date="${item.occurrenceDate}"
+                role="button" tabindex="0">
                 <strong>${escapeHTML(item.title)}</strong>
                 <small>${details}</small>
               </div>
