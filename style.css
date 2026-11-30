@@ -1965,3 +1965,42 @@ body {
     margin-bottom: 5px;
   }
 }
+/* FAMILY HUB — FINITION DES RACCOURCIS */
+
+#page-home .quick-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 7px;
+  box-shadow: 0 3px 12px rgba(43, 63, 51, .035);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+#page-home .quick-card:active {
+  transform: scale(.97);
+  box-shadow: 0 2px 7px rgba(43, 63, 51, .07);
+}
+
+#page-home .quick-card strong {
+  color: #344b3b;
+  font-weight: 800;
+}
+
+#page-home .quick-card small {
+  color: #849087;
+}
+
+#page-home .quick-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #edf4ee;
+}
+
+@media (max-width: 760px) {
+  #page-home .quick-card {
+    min-height: 118px;
+    padding: 15px 13px;
+  }
+}
