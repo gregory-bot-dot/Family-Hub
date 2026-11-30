@@ -2132,3 +2132,47 @@ body {
     gap: 8px;
   }
 }
+/* FAMILY HUB — FINITION DES PROCHAINES ACTIVITÉS */
+
+#page-home .dashboard-grid .compact-item {
+  background: #f6f8f5;
+  border: 1px solid #edf1eb;
+  border-radius: 12px;
+  padding: 13px;
+  transition: background .2s ease;
+}
+
+#page-home .dashboard-grid .compact-item strong {
+  color: #344b3b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#page-home .dashboard-grid .compact-item small {
+  display: block;
+  margin-top: 5px;
+  color: #849087;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+#page-home .dashboard-grid .compact-dot {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  background: #789582;
+}
+
+#page-home .dashboard-grid .empty-state {
+  padding: 16px 10px;
+  background: #f6f8f5;
+  border-radius: 12px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  #page-home .dashboard-grid .compact-item {
+    padding: 12px;
+  }
+}
