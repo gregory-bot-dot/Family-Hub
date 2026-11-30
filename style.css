@@ -1844,3 +1844,43 @@ body {
 #page-home .priority-entry-content strong {
   font-size: 12px;
 }
+/* FAMILY HUB — PLANNING PLUS MODERNE */
+
+#page-home .daily-planner {
+  background: #fff;
+  border: 1px solid #e5ebe4;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 5px 20px rgba(43, 63, 51, .04);
+}
+
+#page-home .planner-topline h2 {
+  color: #293d31;
+  font: 800 22px Manrope;
+  letter-spacing: -.5px;
+}
+
+#page-home .day-bubble {
+  background: #edf4ee;
+  border: 1px solid #e1ebe1;
+  border-radius: 14px;
+}
+
+#page-home .planning-days {
+  gap: 9px;
+}
+
+#page-home .planning-timeline {
+  border-radius: 14px;
+}
+
+@media (max-width: 760px) {
+  #page-home .daily-planner {
+    padding: 15px;
+    border-radius: 17px;
+  }
+
+  #page-home .planner-topline h2 {
+    font-size: 19px;
+  }
+}
