@@ -1988,7 +1988,22 @@ function switchCalendarView(view) {
         return String(a.startTime || "")
           .localeCompare(String(b.startTime || ""));
       });
-    const pendingTasks = data.tasks.filter(item => !item.done);
+    const pendingTasks = data.tasks
+  .filter(item => !item.done)
+  .sort((a, b) => {
+    const priorityOrder = { high: 0, normal: 1, low: 2 };
+
+    const difference =
+      (priorityOrder[a.priority] ?? 1) -
+      (priorityOrder[b.priority] ?? 1);
+
+    if (difference !== 0) return difference;
+    if (a.date && b.date) return a.date.localeCompare(b.date);
+    if (a.date) return -1;
+    if (b.date) return 1;
+
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
     // Rendez-vous du jour
     eventsContainer.innerHTML = todayEvents.length
       ? todayEvents.map(item => {
