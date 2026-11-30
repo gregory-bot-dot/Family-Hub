@@ -595,24 +595,28 @@
   // ==========================================
 
   document.getElementById("taskForm").addEventListener("submit", event => {
-    event.preventDefault();
+  event.preventDefault();
 
-    const title = document.getElementById("taskTitle").value.trim();
-    const person = document.getElementById("taskPerson").value;
+  const title = document.getElementById("taskTitle").value.trim();
+  const person = document.getElementById("taskPerson").value;
+  const date = document.getElementById("taskDate").value;
+  const priority = document.getElementById("taskPriority").value;
 
-    if (!title) return;
+  if (!title) return;
 
-    data.tasks.push({
-      id: makeId(),
-      title,
-      person,
-      done: false,
-      createdAt: Date.now()
-    });
-
-    event.target.reset();
-    save();
+  data.tasks.push({
+    id: makeId(),
+    title,
+    person,
+    date,
+    priority,
+    done: false,
+    createdAt: Date.now()
   });
+
+  event.target.reset();
+  save();
+});
 
   // ==========================================
   // CALENDRIER ET PLANIFICATIONS
