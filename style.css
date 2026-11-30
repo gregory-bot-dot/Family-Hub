@@ -1789,3 +1789,24 @@ body {
 #page-home .hero-card {
   display: none;
 }
+/* FAMILY HUB — STATISTIQUES SUR IPHONE */
+
+@media (max-width: 760px) {
+  #page-home > .stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+    margin-bottom: 20px;
+  }
+
+  #page-home > .stats-grid .stat-card {
+    min-width: 0;
+    padding: 13px 10px;
+    border-radius: 15px;
+  }
+
+  #page-home > .stats-grid .stat-card strong {
+    font-size: 19px;
+  }
+}
