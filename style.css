@@ -2052,3 +2052,53 @@ body {
     font-size: 12px;
   }
 }
+/* FAMILY HUB — SYNTHÈSE HEBDOMADAIRE SUR IPHONE */
+
+@media (max-width: 760px) {
+  #page-home > .weekly-summary {
+    display: block !important;
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 17px;
+  }
+
+  #page-home .weekly-summary .panel-heading {
+    margin-bottom: 15px;
+  }
+
+  #page-home .weekly-summary .panel-heading h3 {
+    font-size: 16px;
+  }
+
+  #page-home .weekly-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  #page-home .weekly-summary-item {
+    min-width: 0;
+    padding: 12px;
+    border-radius: 13px;
+    background: #f5f7f3;
+  }
+
+  #page-home .weekly-summary-item strong {
+    display: block;
+    margin: 6px 0;
+    color: #416b52;
+    font-size: 21px;
+    font-weight: 800;
+  }
+
+  #page-home .weekly-summary-item span {
+    color: #52665a;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  #page-home .weekly-summary-item small {
+    color: #849087;
+    font-size: 10px;
+  }
+}
