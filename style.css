@@ -1567,3 +1567,67 @@ body.authenticated .auth-gate{display:none}
 #eventsList > .item-row .edit-button:active {
   transform: scale(0.96);
 }
+
+/* FAMILY HUB — BOUTONS DE PLANIFICATION */
+
+.planner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.voice-planning-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #dce8df;
+  border-radius: 12px;
+  background: #edf4ee;
+  color: #426b53;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+
+.voice-planning-button span:first-child {
+  font-size: 17px;
+}
+
+.voice-planning-button:hover {
+  background: #e1eee3;
+}
+
+.voice-planning-button:active {
+  transform: scale(.96);
+}
+
+.voice-planning-button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+#voicePlanningStatus {
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .planner-topline {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .planner-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .planner-actions button {
+    flex: 1;
+    white-space: nowrap;
+  }
+}
