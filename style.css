@@ -2317,3 +2317,61 @@ body {
     transform: translateX(-50%) scale(.93);
   }
 }
+
+/* FAMILY HUB — ACCUEIL PLUS COMPACT */
+
+@media (max-width: 760px) {
+  /* Bonjour : bannière moins encombrante */
+  #page-home .welcome-row {
+    margin-bottom: 10px;
+    align-items: center;
+  }
+
+  #page-home .welcome-row h1 {
+    font-size: 21px;
+    letter-spacing: -0.5px;
+  }
+
+  #page-home .welcome-row .eyebrow {
+    font-size: 9px;
+    margin-bottom: 4px;
+  }
+
+  #page-home .welcome-row .subheading {
+    font-size: 11px;
+    margin-top: 4px;
+  }
+
+  /* Rendez-vous et tâches côte à côte */
+  #page-home > .dashboard-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin: 12px 0;
+  }
+
+  #page-home > .dashboard-grid .panel {
+    min-width: 0;
+    padding: 11px;
+  }
+
+  #page-home > .dashboard-grid .panel-heading {
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  #page-home > .dashboard-grid .panel-heading h3 {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  #page-home > .dashboard-grid .text-button {
+    padding: 6px 0 0;
+    font-size: 10px;
+  }
+
+  #page-home > .dashboard-grid .compact-item {
+    padding: 7px;
+    gap: 6px;
+  }
+}
