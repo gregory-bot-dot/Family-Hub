@@ -2004,3 +2004,51 @@ body {
     padding: 15px 13px;
   }
 }
+/* FAMILY HUB — EN-TÊTE DE L'ACCUEIL */
+
+#page-home .welcome-row {
+  padding: 8px 0 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e6ece5;
+}
+
+#page-home .welcome-row h1 {
+  margin: 5px 0 8px;
+  color: #293d31;
+  font-family: Manrope, sans-serif;
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+#page-home .welcome-row h1 span {
+  display: inline-block;
+  margin-left: 4px;
+}
+
+#page-home .welcome-row .subheading {
+  color: #7d8b81;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#page-home .welcome-date {
+  color: #52745c;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  #page-home .welcome-row {
+    padding: 5px 0 15px;
+    margin-bottom: 15px;
+  }
+
+  #page-home .welcome-row h1 {
+    font-size: 24px;
+  }
+
+  #page-home .welcome-row .subheading {
+    max-width: 290px;
+    font-size: 12px;
+  }
+}
