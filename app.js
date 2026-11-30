@@ -1107,6 +1107,239 @@ function switchCalendarView(view) {
     document.getElementById("eventTitle").focus();
   });
 
+
+  // ==========================================
+  // SAISIE VOCALE DES PLANIFICATIONS
+  // ==========================================
+
+  const voicePlanningButton =
+    document.getElementById("voicePlanningButton");
+
+  let voiceRecognition = null;
+
+  const voiceStatus = document.createElement("small");
+  voiceStatus.id = "voicePlanningStatus";
+  voiceStatus.textContent = "Dictez un rendez-vous en appuyant sur le micro.";
+  voiceStatus.style.display = "block";
+  voiceStatus.style.marginTop = "8px";
+  voiceStatus.style.color = "#718477";
+
+  voicePlanningButton.insertAdjacentElement("afterend", voiceStatus);
+
+  function parseVoicePlanning(transcript) {
+    let text = transcript.trim();
+    const lower = text.toLocaleLowerCase("fr-FR");
+
+    const today = new Date();
+    let eventDate = new Date(today);
+
+    // Détection de la date
+    const dateMatch = lower.match(
+      /\b(aujourd'hui|demain|après-demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/
+    );
+
+    if (dateMatch) {
+      const dayName = dateMatch[0];
+
+      if (dayName === "demain") {
+        eventDate.setDate(today.getDate() + 1);
+      } else if (dayName === "après-demain") {
+        eventDate.setDate(today.getDate() + 2);
+      } else if (dayName !== "aujourd'hui") {
+        const days = [
+          "dimanche", "lundi", "mardi", "mercredi",
+          "jeudi", "vendredi", "samedi"
+        ];
+        const targetDay = days.indexOf(dayName);
+        let difference = (targetDay - today.getDay() + 7) % 7;
+        if (difference === 0) difference = 7;
+        eventDate.setDate(today.getDate() + difference);
+      }
+
+      text = text.replace(dateMatch[0], "");
+    }
+
+    // Détection d'une date chiffrée : 12/12 ou 12/12/2026
+    const numericDate = lower.match(
+      /\b(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{4}))?\b/
+    );
+
+    if (numericDate) {
+      const year = numericDate[3]
+        ? Number(numericDate[3])
+        : today.getFullYear();
+
+      eventDate = new Date(
+        year,
+        Number(numericDate[2]) - 1,
+        Number(numericDate[1])
+      );
+
+      if (!numericDate[3] && eventDate < today) {
+        eventDate.setFullYear(eventDate.getFullYear() + 1);
+      }
+
+      text = text.replace(numericDate[0], "");
+    }
+
+    // Détection de l'heure : 14h, 14 heures, 14h30, 14:30
+    let startTime = "";
+    const timeMatch = lower.match(
+      /\b([01]?\d|2[0-3])(?:\s*h(?:eures?)?\s*(\d{1,2})?|:(\d{2}))\b/
+    );
+
+    if (timeMatch) {
+      const hour = Number(timeMatch[1]);
+      const minutes = Number(timeMatch[2] || timeMatch[3] || 0);
+
+      if (minutes < 60) {
+        startTime =
+          String(hour).padStart(2, "0") + ":" +
+          String(minutes).padStart(2, "0");
+      }
+
+      text = text.replace(timeMatch[0], "");
+    }
+
+    // Détection de la personne concernée
+    let person = "Famille";
+
+    const people = [
+      ["Grégory", /\b(grégory|gregory)\b/i],
+      ["Marion", /\bmarion\b/i],
+      ["Emma", /\bemma\b/i],
+      ["Jade", /\bjade\b/i],
+      ["Vaïko", /\b(vaïko|vaiko)\b/i]
+    ];
+
+    for (const [name, pattern] of people) {
+      if (pattern.test(text)) {
+        person = name;
+        text = text.replace(pattern, "");
+        break;
+      }
+    }
+
+    // Détection simple du lieu après "à"
+    let location = "";
+    const locationMatch = text.match(/\bà\s+([A-ZÀ-Ý][\wÀ-ÿ-]*(?:\s+[A-ZÀ-Ý][\wÀ-ÿ-]*)*)$/);
+
+    if (locationMatch) {
+      location = locationMatch[1].trim();
+      text = text.replace(locationMatch[0], "");
+    }
+
+    // Nettoyage du titre
+    text = text
+      .replace(/\b(pour|le|la|les|un|une|à|au|aux)\b/gi, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, "")
+      .trim();
+
+    if (!text) {
+      text = transcript.trim();
+    }
+
+    const dateISO =
+      eventDate.getFullYear() + "-" +
+      String(eventDate.getMonth() + 1).padStart(2, "0") + "-" +
+      String(eventDate.getDate()).padStart(2, "0");
+
+    return {
+      title: text.charAt(0).toUpperCase() + text.slice(1),
+      date: dateISO,
+      person,
+      startTime,
+      location
+    };
+  }
+
+  voicePlanningButton.addEventListener("click", () => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      voiceStatus.textContent =
+        "La dictée vocale n'est pas disponible dans ce navigateur. Utilise le micro du clavier de l'iPhone.";
+      return;
+    }
+
+    if (voiceRecognition) {
+      voiceRecognition.abort();
+    }
+
+    voiceRecognition = new SpeechRecognition();
+    voiceRecognition.lang = "fr-FR";
+    voiceRecognition.continuous = false;
+    voiceRecognition.interimResults = false;
+    voiceRecognition.maxAlternatives = 1;
+
+    voicePlanningButton.disabled = true;
+    voicePlanningButton.innerHTML = "<span>🎙️</span><span>Écoute…</span>";
+    voiceStatus.textContent = "Je t'écoute…";
+
+    voiceRecognition.onresult = event => {
+      const transcript = event.results[0][0].transcript;
+      const result = parseVoicePlanning(transcript);
+
+      showPage("calendar");
+
+      document.getElementById("eventTitle").value = result.title;
+      eventDateInput.value = result.date;
+      document.getElementById("eventPerson").value = result.person;
+
+      if (result.startTime) {
+        eventStartInput.value = result.startTime;
+
+        const end = new Date("2000-01-01T" + result.startTime);
+        end.setHours(end.getHours() + 1);
+
+        eventEndInput.value =
+          String(end.getHours()).padStart(2, "0") + ":" +
+          String(end.getMinutes()).padStart(2, "0");
+      }
+
+      if (result.location) {
+        document.getElementById("eventLocation").value =
+          result.location;
+      }
+
+      document.getElementById("eventNotes").value =
+        "Saisie vocale : " + transcript;
+
+      voiceStatus.textContent =
+        "Dictée reçue. Vérifie les informations avant d'enregistrer.";
+
+      document.getElementById("eventForm").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+
+      document.getElementById("eventTitle").focus();
+    };
+
+    voiceRecognition.onerror = event => {
+      voiceStatus.textContent =
+        event.error === "not-allowed"
+          ? "Autorise l'accès au microphone dans les réglages de Safari."
+          : "La reconnaissance vocale n'a pas fonctionné. Tu peux réessayer.";
+    };
+
+    voiceRecognition.onend = () => {
+      voicePlanningButton.disabled = false;
+      voicePlanningButton.innerHTML = "<span>🎙️</span><span>Dicter</span>";
+    };
+
+    try {
+      voiceRecognition.start();
+    } catch (error) {
+      voiceStatus.textContent =
+        "Impossible de démarrer le micro. Réessaie dans quelques instants.";
+      voicePlanningButton.disabled = false;
+      voicePlanningButton.innerHTML = "<span>🎙️</span><span>Dicter</span>";
+    }
+  });
+
   
   function resetEventForm() {
     editingEventId = null;
