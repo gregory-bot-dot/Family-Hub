@@ -1884,3 +1884,43 @@ body {
     font-size: 19px;
   }
 }
+/* FAMILY HUB — STATISTIQUES MODERNISÉES */
+
+#page-home .stat-card {
+  background: #fff;
+  border: 1px solid #e8eee8;
+  border-radius: 17px;
+  padding: 17px;
+  box-shadow: 0 4px 14px rgba(43, 63, 51, .035);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+#page-home .stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(43, 63, 51, .07);
+}
+
+#page-home .stat-card strong {
+  display: block;
+  color: #293d31;
+  font-size: 24px;
+  font-weight: 800;
+  margin-top: 8px;
+}
+
+#page-home .stat-card span {
+  color: #78877c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  #page-home .stat-card {
+    padding: 14px 12px;
+    border-radius: 15px;
+  }
+
+  #page-home .stat-card strong {
+    font-size: 21px;
+  }
+}
