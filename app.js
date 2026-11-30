@@ -1344,6 +1344,15 @@ function switchCalendarView(view) {
     }
   });
 
+// Micro central de la navigation mobile
+const quickVoiceButton =
+  document.getElementById("quickVoiceButton");
+
+if (quickVoiceButton) {
+  quickVoiceButton.addEventListener("click", () => {
+    voicePlanningButton.click();
+  });
+}
   
   function resetEventForm() {
     editingEventId = null;
