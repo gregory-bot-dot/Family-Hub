@@ -1344,13 +1344,191 @@ function switchCalendarView(view) {
     }
   });
 
-// Micro central de la navigation mobile
+// ==========================================
+// MICRO CENTRAL — ÉVÉNEMENTS ET TÂCHES
+// ==========================================
+
 const quickVoiceButton =
   document.getElementById("quickVoiceButton");
 
+let quickVoiceRecognition = null;
+
 if (quickVoiceButton) {
   quickVoiceButton.addEventListener("click", () => {
-    voicePlanningButton.click();
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("La dictée vocale n'est pas disponible dans ce navigateur.");
+      return;
+    }
+
+    if (quickVoiceRecognition) {
+      quickVoiceRecognition.abort();
+    }
+
+    quickVoiceRecognition = new SpeechRecognition();
+    quickVoiceRecognition.lang = "fr-FR";
+    quickVoiceRecognition.continuous = false;
+    quickVoiceRecognition.interimResults = false;
+    quickVoiceRecognition.maxAlternatives = 1;
+
+    quickVoiceButton.disabled = true;
+    quickVoiceButton.innerHTML = "<span>🔴</span>";
+
+    quickVoiceRecognition.onresult = event => {
+      const transcript =
+        event.results[0][0].transcript.trim();
+
+      const lower = transcript.toLocaleLowerCase("fr-FR");
+
+      const taskIntent =
+        /\b(penser à|pense à|n'oublie pas|ne pas oublier|il faut|tâche|tache|rappeler|préparer|preparer|ranger|nettoyer|payer|sortir les poubelles|faire)\b/i.test(lower);
+
+      const eventIntent =
+        /\b(rendez-vous|rdv|réunion|anniversaire|match|entraînement|entrainement|spectacle|sortie|visite|consultation|dentiste|médecin|medecin|école|ecole|danse|concert|mariage)\b/i.test(lower);
+
+      // ==================================
+      // PRÉPARATION D'UNE TÂCHE
+      // ==================================
+
+      if (taskIntent && !eventIntent) {
+        const parsed = parseVoicePlanning(transcript);
+
+        let title = transcript
+          .replace(/^(ajoute|ajouter|crée|créer|une tâche|tâche|tache|pense à|penser à|il faut|n'oublie pas de|ne pas oublier de)\s*/i, "")
+          .replace(/\b(aujourd'hui|demain|après-demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/gi, "")
+          .replace(/\b([01]?\d|2[0-3])(?:\s*h(?:eures?)?\s*\d{0,2}|:\d{2})\b/gi, "")
+          .replace(/\b(grégory|gregory|marion|emma|jade|vaïko|vaiko)\b/gi, "")
+          .replace(/\s+/g, " ")
+          .replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, "")
+          .trim();
+
+        if (!title) title = transcript;
+
+        const hasDate =
+          /\b(aujourd'hui|demain|après-demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/i.test(lower) ||
+          /\b\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{4})?\b/.test(lower);
+
+        let person = "Famille";
+
+        const people = [
+          ["Grégory", /\b(grégory|gregory)\b/i],
+          ["Marion", /\bmarion\b/i],
+          ["Emma", /\bemma\b/i],
+          ["Jade", /\bjade\b/i],
+          ["Vaïko", /\b(vaïko|vaiko)\b/i]
+        ];
+
+        for (const [name, pattern] of people) {
+          if (pattern.test(lower)) {
+            person = name;
+            break;
+          }
+        }
+
+        let priority = "normal";
+
+        if (/\b(urgent|urgente|prioritaire|important)\b/i.test(lower)) {
+          priority = "high";
+        } else if (/\b(pas urgent|priorité basse|priorite basse)\b/i.test(lower)) {
+          priority = "low";
+        }
+
+        showPage("tasks");
+
+        document.getElementById("taskTitle").value =
+          title.charAt(0).toUpperCase() + title.slice(1);
+
+        document.getElementById("taskPerson").value = person;
+
+        document.getElementById("taskDate").value =
+          hasDate ? parsed.date : "";
+
+        document.getElementById("taskPriority").value =
+          priority;
+
+        document.getElementById("taskForm").scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+
+        document.getElementById("taskTitle").focus();
+
+        alert("Tâche préparée ! Vérifie les informations avant de l'ajouter.");
+      }
+
+      // ==================================
+      // PRÉPARATION D'UN ÉVÉNEMENT
+      // ==================================
+
+      else {
+        const result = parseVoicePlanning(transcript);
+
+        showPage("calendar");
+
+        document.getElementById("eventTitle").value =
+          result.title;
+
+        eventDateInput.value = result.date;
+
+        document.getElementById("eventPerson").value =
+          result.person;
+
+        if (result.startTime) {
+          eventStartInput.value = result.startTime;
+
+          const end = new Date(
+            "2000-01-01T" + result.startTime
+          );
+
+          end.setHours(end.getHours() + 1);
+
+          eventEndInput.value =
+            String(end.getHours()).padStart(2, "0") + ":" +
+            String(end.getMinutes()).padStart(2, "0");
+        }
+
+        if (result.location) {
+          document.getElementById("eventLocation").value =
+            result.location;
+        }
+
+        document.getElementById("eventNotes").value =
+          "Saisie vocale : " + transcript;
+
+        document.getElementById("eventForm").scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+
+        document.getElementById("eventTitle").focus();
+
+        alert("Événement préparé ! Vérifie les informations avant de l'enregistrer.");
+      }
+    };
+
+    quickVoiceRecognition.onerror = event => {
+      alert(
+        event.error === "not-allowed"
+          ? "Autorise l'accès au microphone dans les réglages de Safari."
+          : "La reconnaissance vocale n'a pas fonctionné. Réessaie."
+      );
+    };
+
+    quickVoiceRecognition.onend = () => {
+      quickVoiceButton.disabled = false;
+      quickVoiceButton.innerHTML = "<span>🎙️</span>";
+    };
+
+    try {
+      quickVoiceRecognition.start();
+    } catch (error) {
+      quickVoiceButton.disabled = false;
+      quickVoiceButton.innerHTML = "<span>🎙️</span>";
+      alert("Impossible de démarrer le micro. Réessaie.");
+    }
   });
 }
   
