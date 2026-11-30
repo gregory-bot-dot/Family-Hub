@@ -1515,3 +1515,55 @@ body.authenticated .auth-gate{display:none}
   width: 100%;
   justify-content: flex-end;
 }
+/* FAMILY HUB — FINITIONS CARTES DE PLANIFICATION */
+
+#eventsList > .item-row {
+  background: #ffffff;
+  border: 1px solid #e6ece5;
+  border-radius: 14px;
+  padding: 15px;
+  gap: 12px;
+  box-shadow: 0 3px 12px rgba(43, 63, 51, 0.035);
+}
+
+#eventsList > .item-row .item-main strong {
+  font-family: Manrope, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: #3f6653;
+  line-height: 1.5;
+}
+
+#eventsList > .item-row .item-main small {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #7d8981;
+  margin-top: 5px;
+}
+
+#eventsList > .item-row .event-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  padding-top: 3px;
+}
+
+#eventsList > .item-row .edit-button {
+  padding: 9px 14px;
+  border-radius: 9px;
+}
+
+#eventsList > .item-row .delete-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #fbf3f1;
+  color: #b8796d;
+  font-size: 19px;
+}
+
+#eventsList > .item-row .delete-button:active,
+#eventsList > .item-row .edit-button:active {
+  transform: scale(0.96);
+}
