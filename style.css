@@ -2277,3 +2277,43 @@ body {
     grid-column: 5;
   }
 }
+/* FAMILY HUB — BOUTON MICRO CENTRAL */
+
+@media (max-width: 760px) {
+  .mobile-bottom-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .voice-nav-button {
+    position: absolute;
+    left: 50%;
+    top: -22px;
+    transform: translateX(-50%);
+
+    width: 62px;
+    height: 62px;
+    border: 4px solid var(--bg);
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: linear-gradient(145deg, #527b60, #365b45);
+    color: #fff;
+    box-shadow: 0 5px 16px rgba(54, 91, 69, .28);
+
+    font-size: 25px;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .voice-nav-button span {
+    font-size: 25px;
+    line-height: 1;
+  }
+
+  .voice-nav-button:active {
+    transform: translateX(-50%) scale(.93);
+  }
+}
