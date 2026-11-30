@@ -1792,7 +1792,23 @@ function switchCalendarView(view) {
   // ==========================================
 
   function renderTasks() {
-  const pending = data.tasks.filter(item => !item.done);
+  const pending = data.tasks
+  .filter(item => !item.done)
+  .sort((a, b) => {
+    const priorityOrder = { high: 0, normal: 1, low: 2 };
+
+    const priorityDifference =
+      (priorityOrder[a.priority] ?? 1) -
+      (priorityOrder[b.priority] ?? 1);
+
+    if (priorityDifference !== 0) return priorityDifference;
+
+    if (a.date && b.date) return a.date.localeCompare(b.date);
+    if (a.date) return -1;
+    if (b.date) return 1;
+
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
   const taskCount = document.getElementById("taskCount");
   const tasksList = document.getElementById("tasksList");
   const homeTasks = document.getElementById("homeTasks");
