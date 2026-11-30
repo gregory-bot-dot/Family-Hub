@@ -2102,3 +2102,33 @@ body {
     font-size: 10px;
   }
 }
+/* FAMILY HUB — PROCHAINES ACTIVITÉS SUR IPHONE */
+
+@media (max-width: 760px) {
+  #page-home > .dashboard-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  #page-home > .dashboard-grid > .panel {
+    min-width: 0;
+    padding: 16px;
+    border-radius: 17px;
+  }
+
+  #page-home .dashboard-grid .panel-heading {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  #page-home .dashboard-grid .panel-heading h3 {
+    font-size: 15px;
+  }
+
+  #page-home .dashboard-grid .compact-list {
+    display: grid;
+    gap: 8px;
+  }
+}
