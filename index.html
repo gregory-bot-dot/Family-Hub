@@ -181,16 +181,29 @@
 </section>
 <!-- PLANNING VISUEL DE LA JOURNÉE -->
 <section class="daily-planner panel" aria-label="Planning familial">
-  <div class="planner-topline">
-    <div>
-      <p class="eyebrow">LE PROGRAMME DE LA FAMILLE</p>
-      <h2>Notre journée</h2>
-      <p class="subheading">Tous les rendez-vous, au même endroit.</p>
-    </div>
-    <button class="primary-button planner-add-button" id="openPlanningForm" type="button">
+  
+<div class="planner-topline">
+  <div>
+    <p class="eyebrow">LE PROGRAMME DE LA FAMILLE</p>
+    <h2>Notre journée</h2>
+    <p class="subheading">Tous les rendez-vous, au même endroit.</p>
+  </div>
+
+  <div class="planner-actions">
+    <button class="primary-button planner-add-button"
+      id="openPlanningForm" type="button">
       ＋ Nouvelle planification
     </button>
+
+    <button class="voice-planning-button"
+      id="voicePlanningButton" type="button"
+      aria-label="Dicter une planification">
+      <span>🎙️</span>
+      <span>Dicter</span>
+    </button>
   </div>
+</div>
+
 
   <div class="day-bubble" id="planningDayBubble">
     <div class="day-bubble-main">
