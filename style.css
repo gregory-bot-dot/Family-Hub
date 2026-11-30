@@ -2402,3 +2402,30 @@ body {
     gap: 6px;
   }
 }
+
+/* FAMILY HUB — EN-TÊTE TRÈS COMPACT */
+
+@media (max-width: 760px) {
+  #page-home .welcome-row {
+    padding: 0 !important;
+    margin: 0 0 8px !important;
+    border: none !important;
+    min-height: 0 !important;
+  }
+
+  #page-home .welcome-row .eyebrow,
+  #page-home .welcome-row .subheading {
+    display: none !important;
+  }
+
+  #page-home .welcome-row h1 {
+    font-size: 19px !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+  }
+
+  #page-home .welcome-date {
+    font-size: 9px !important;
+    padding: 4px 7px !important;
+  }
+}
