@@ -1924,3 +1924,44 @@ body {
     font-size: 21px;
   }
 }
+/* FAMILY HUB — RACCOURCIS DE L'ACCUEIL SUR IPHONE */
+
+@media (max-width: 760px) {
+  #page-home > .quick-heading {
+    display: flex !important;
+    margin-top: 24px;
+    margin-bottom: 12px;
+  }
+
+  #page-home > .quick-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  #page-home .quick-card {
+    min-width: 0;
+    min-height: 125px;
+    padding: 14px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid #e6ece5;
+  }
+
+  #page-home .quick-card strong {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  #page-home .quick-card small {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  #page-home .quick-icon {
+    width: 35px;
+    height: 35px;
+    margin-bottom: 5px;
+  }
+}
