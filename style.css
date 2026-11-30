@@ -2176,3 +2176,47 @@ body {
     padding: 12px;
   }
 }
+/* FAMILY HUB — HARMONISATION DES SECTIONS */
+
+#page-home .eyebrow {
+  color: #819486;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+#page-home .panel-heading .eyebrow {
+  margin-bottom: 6px;
+}
+
+#page-home .panel-heading h3,
+#page-home .section-heading h2 {
+  color: #344b3b;
+  letter-spacing: -.3px;
+}
+
+#page-home .section-heading {
+  margin-top: 24px;
+  margin-bottom: 14px;
+}
+
+#page-home .muted {
+  color: #89968c;
+}
+
+#page-home .daily-priorities,
+#page-home .daily-planner,
+#page-home .weekly-summary {
+  border: 1px solid #e7ece5;
+}
+
+@media (max-width: 760px) {
+  #page-home .section-heading {
+    margin-top: 20px;
+    margin-bottom: 12px;
+  }
+
+  #page-home .panel-heading h3 {
+    font-size: 15px;
+  }
+}
