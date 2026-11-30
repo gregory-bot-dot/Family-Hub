@@ -582,18 +582,34 @@
         </div>
 
         <article class="panel">
-          <form id="taskForm" class="add-form">
-            <input id="taskTitle" type="text"
-              placeholder="Ajouter une tâche..." required maxlength="100">
-            <select id="taskPerson">
-              <option>Famille</option>
-              <option>Grégory</option>
-              <option>Marion</option>
-              <option>Emma</option>
-              <option>Jade</option>
-            </select>
-            <button class="primary-button" type="submit">＋ Ajouter</button>
-          </form>
+          
+<form id="taskForm" class="add-form">
+  <input id="taskTitle" type="text"
+    placeholder="Ajouter une tâche..."
+    required maxlength="100">
+
+  <select id="taskPerson">
+    <option>Famille</option>
+    <option>Grégory</option>
+    <option>Marion</option>
+    <option>Emma</option>
+    <option>Jade</option>
+  </select>
+
+  <input id="taskDate" type="date"
+    aria-label="Date limite de la tâche">
+
+  <select id="taskPriority" aria-label="Priorité">
+    <option value="normal">Priorité normale</option>
+    <option value="low">Priorité basse</option>
+    <option value="high">Priorité urgente</option>
+  </select>
+
+  <button class="primary-button" type="submit">
+    ＋ Ajouter
+  </button>
+</form>
+
           <div id="tasksList" class="item-list"></div>
         </article>
       </section>
