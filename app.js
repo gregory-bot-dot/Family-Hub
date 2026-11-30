@@ -1792,53 +1792,80 @@ function switchCalendarView(view) {
   // ==========================================
 
   function renderTasks() {
-    const pending = data.tasks.filter(item => !item.done);
-    const taskCount = document.getElementById("taskCount");
-    const tasksList = document.getElementById("tasksList");
-    const homeTasks = document.getElementById("homeTasks");
+  const pending = data.tasks.filter(item => !item.done);
+  const taskCount = document.getElementById("taskCount");
+  const tasksList = document.getElementById("tasksList");
+  const homeTasks = document.getElementById("homeTasks");
 
-    if (taskCount) {
-      taskCount.textContent = pending.length;
+  const priorityLabels = {
+    low: "Priorité basse",
+    normal: "Priorité normale",
+    high: "Urgente"
+  };
+
+  function getTaskDetails(item) {
+    const details = [item.person || "Famille"];
+
+    if (item.date) {
+      const today = localDateISO(new Date());
+      const dateLabel = formatDate(item.date);
+
+      details.push(
+        item.date < today && !item.done
+          ? "En retard · " + dateLabel
+          : "Échéance : " + dateLabel
+      );
     }
 
-    if (tasksList) {
-      tasksList.innerHTML = data.tasks.length
-        ? data.tasks.map(item => `
-          <div class="item-row ${item.done ? "done" : ""}">
-            <button type="button"
-              class="check-button ${item.done ? "checked" : ""}"
-              data-task-toggle="${escapeHTML(item.id)}"
-              aria-label="Changer le statut">${item.done ? "✓" : ""}</button>
+    details.push(
+      priorityLabels[item.priority] || "Priorité normale"
+    );
 
-            <div class="item-main">
-              <strong>${escapeHTML(item.title)}</strong>
-              <small>${escapeHTML(item.person || "Famille")}</small>
-            </div>
-
-            <button type="button"
-              class="delete-button"
-              data-delete="tasks"
-              data-id="${escapeHTML(item.id)}"
-              aria-label="Supprimer">×</button>
-          </div>
-        `).join("")
-        : '<p class="empty-state">Aucune tâche enregistrée.</p>';
-    }
-
-    if (homeTasks) {
-      homeTasks.innerHTML = pending.length
-        ? pending.slice(0, 4).map(item => `
-          <div class="compact-item">
-            <span class="compact-dot"></span>
-            <div>
-              <strong>${escapeHTML(item.title)}</strong>
-              <small>${escapeHTML(item.person || "Famille")}</small>
-            </div>
-          </div>
-        `).join("")
-        : '<p class="empty-state">Aucune tâche pour le moment.</p>';
-    }
+    return details.map(escapeHTML).join(" · ");
   }
+
+  if (taskCount) {
+    taskCount.textContent = pending.length;
+  }
+
+  if (tasksList) {
+    tasksList.innerHTML = data.tasks.length
+      ? data.tasks.map(item => `
+        <div class="item-row ${item.done ? "done" : ""}">
+          <button type="button"
+            class="check-button ${item.done ? "checked" : ""}"
+            data-task-toggle="${escapeHTML(item.id)}"
+            aria-label="Changer le statut">${item.done ? "✓" : ""}</button>
+
+          <div class="item-main">
+            <strong>${escapeHTML(item.title)}</strong>
+            <small>${getTaskDetails(item)}</small>
+          </div>
+
+          <button type="button"
+            class="delete-button"
+            data-delete="tasks"
+            data-id="${escapeHTML(item.id)}"
+            aria-label="Supprimer">×</button>
+        </div>
+      `).join("")
+      : '<p class="empty-state">Aucune tâche enregistrée.</p>';
+  }
+
+  if (homeTasks) {
+    homeTasks.innerHTML = pending.length
+      ? pending.slice(0, 4).map(item => `
+        <div class="compact-item">
+          <span class="compact-dot"></span>
+          <div>
+            <strong>${escapeHTML(item.title)}</strong>
+            <small>${getTaskDetails(item)}</small>
+          </div>
+        </div>
+      `).join("")
+      : '<p class="empty-state">Aucune tâche pour le moment.</p>';
+  }
+}
 
   // ==========================================
   // AFFICHAGE DU CALENDRIER
