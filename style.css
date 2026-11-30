@@ -1784,3 +1784,8 @@ body {
     background: var(--bg);
   }
 }
+/* FAMILY HUB — ACCUEIL PLUS ÉPURÉ */
+
+#page-home .hero-card {
+  display: none;
+}
