@@ -2930,8 +2930,43 @@ function initializeDogProfileForm() {
     }
   });
 }
+// ==========================================
+// NAVIGATION DES FICHES FAMILIALES
+// ==========================================
 
+function initializeFamilyProfiles() {
+  const familyGrid = document.querySelector(".family-grid");
+
+  if (!familyGrid || familyGrid.dataset.initialized === "true") {
+    return;
+  }
+
+  familyGrid.dataset.initialized = "true";
+
+  familyGrid.addEventListener("click", event => {
+    const card = event.target.closest("[data-family-profile]");
+
+    if (!card) return;
+
+    const profileName = card.dataset.familyProfile;
+    const profile = document.getElementById("profile-" + profileName);
+
+    if (!profile) return;
+
+    document.querySelectorAll(".family-profile-panel").forEach(panel => {
+      panel.hidden = true;
+    });
+
+    profile.hidden = false;
+
+    profile.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  });
+}
 function renderAll() {
+  initializeFamilyProfiles();
   initializeDogProfileForm();
   renderDogProfile();
 
