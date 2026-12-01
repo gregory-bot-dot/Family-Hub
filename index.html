@@ -614,23 +614,48 @@
         </article>
       </section>
 
-      <!-- COURSES -->
-      <section class="page" id="page-shopping">
-        <div class="page-heading">
-          <div>
-            <p class="eyebrow">À NE RIEN OUBLIER</p>
-            <h1>Liste de courses</h1>
-            <p class="subheading">Une liste commune pour les prochains achats.</p>
-          </div>
-        </div>
+      <!-- 
+<!-- COURSES -->
+<section class="page" id="page-shopping">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">À NE RIEN OUBLIER</p>
+      <h1>Liste de courses</h1>
+      <p class="subheading">Une liste commune pour les prochains achats.</p>
+    </div>
+  </div>
 
-        <article class="panel">
-          <form id="shoppingForm" class="add-form">
-            <input id="shoppingTitle" type="text"
-              placeholder="Ajouter un article..." required maxlength="100">
-            <button class="primary-button" type="submit">＋ Ajouter</button>
-          </form>
-          <div id="shoppingList" class="item-list"></div>
+  <article class="panel">
+    <form id="shoppingForm" class="add-form">
+      <input id="shoppingTitle" type="text"
+        placeholder="Ajouter un article..." required maxlength="100">
+      <button class="primary-button" type="submit">＋ Ajouter</button>
+    </form>
+
+    <div id="shoppingList" class="item-list"></div>
+  </article>
+
+  <article class="panel shopping-note-panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">PETIT MÉMO</p>
+        <h3>Note rapide</h3>
+        <p class="subheading">
+          Une précision à garder en tête pour les prochaines courses.
+        </p>
+      </div>
+      <span class="stat-icon yellow">✎</span>
+    </div>
+
+    <textarea id="shoppingNote" rows="4" maxlength="1000"
+      placeholder="Ex. Prendre la marque habituelle, vérifier les promotions..."></textarea>
+
+    <div class="shopping-note-actions">
+      <small id="shoppingNoteStatus">Votre note sera partagée avec la famille.</small>
+      <button class="primary-button" id="saveShoppingNote" type="button">
+        Enregistrer la note
+      </button>
+    </div>
         </article>
       </section>
 
