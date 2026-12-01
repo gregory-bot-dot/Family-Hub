@@ -2429,3 +2429,64 @@ body {
     padding: 4px 7px !important;
   }
 }
+
+/* ==========================================
+   NOUVEAUX MODULES FAMILIAUX
+========================================== */
+
+.page .panel {
+  margin-bottom: 18px;
+}
+
+.page form:not(.auth-form) {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.page form input,
+.page form select,
+.page form textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: #fbfcfa;
+  border-radius: 9px;
+  padding: 12px;
+  color: var(--ink);
+  outline: none;
+  font: inherit;
+}
+
+.page form input:focus,
+.page form select:focus,
+.page form textarea:focus {
+  border-color: #9bb7a1;
+}
+
+.page form textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.page form .primary-button {
+  min-height: 44px;
+}
+
+.family-note-content {
+  color: #64736a;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 761px) {
+  .page form:not(.auth-form) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page form:not(.auth-form) .primary-button {
+    grid-column: 1 / -1;
+  }
+}
