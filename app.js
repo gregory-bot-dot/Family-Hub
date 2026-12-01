@@ -10,13 +10,22 @@
 
   const STORAGE_KEY = "familyHub_v1";
 
+  
   const defaultData = {
-  tasks: [],
-  events: [],
-  shopping: [],
-  shoppingNote: "",
-  expenses: []
-};
+    tasks: [],
+    events: [],
+    shopping: [],
+    shoppingNote: "",
+    expenses: [],
+    houseEquipment: [],
+    houseMaintenance: [],
+    familyNotes: [],
+    vehicles: [],
+    vehicleMaintenance: [],
+    childMissions: [],
+    childGoals: []
+  };
+
 
   const firebaseConfig = {
     apiKey: "AIzaSyD-lfTL1pI4rTr7Pa3CbKUTZHhEsmtW9A8",
@@ -38,16 +47,26 @@
   let currentUser = null;
   let saveTimer = null;
 
+  
   function cloneDefault() {
-  return {
-    tasks: [],
-    events: [],
-    shopping: [],
-    shoppingNote: "",
-    expenses: []
-  };
-}
+    return {
+      tasks: [],
+      events: [],
+      shopping: [],
+      shoppingNote: "",
+      expenses: [],
+      houseEquipment: [],
+      houseMaintenance: [],
+      familyNotes: [],
+      vehicles: [],
+      vehicleMaintenance: [],
+      childMissions: [],
+      childGoals: []
+    };
+  }
 
+
+  
   function normalizeData(value) {
     const result = value && typeof value === "object"
       ? value
@@ -58,11 +77,19 @@
       events: Array.isArray(result.events) ? result.events : [],
       shopping: Array.isArray(result.shopping) ? result.shopping : [],
       shoppingNote: typeof result.shoppingNote === "string"
-      ? result.shoppingNote
-    : "",
-      expenses: Array.isArray(result.expenses) ? result.expenses : []
+        ? result.shoppingNote
+        : "",
+      expenses: Array.isArray(result.expenses) ? result.expenses : [],
+      houseEquipment: Array.isArray(result.houseEquipment) ? result.houseEquipment : [],
+      houseMaintenance: Array.isArray(result.houseMaintenance) ? result.houseMaintenance : [],
+      familyNotes: Array.isArray(result.familyNotes) ? result.familyNotes : [],
+      vehicles: Array.isArray(result.vehicles) ? result.vehicles : [],
+      vehicleMaintenance: Array.isArray(result.vehicleMaintenance) ? result.vehicleMaintenance : [],
+      childMissions: Array.isArray(result.childMissions) ? result.childMissions : [],
+      childGoals: Array.isArray(result.childGoals) ? result.childGoals : []
     };
   }
+
 
   function loadData() {
     try {
@@ -1842,6 +1869,326 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
     }
   });
 }
+
+  // ==========================================
+  // NOUVEAUX MODULES FAMILIAUX
+  // ==========================================
+
+  // MAISON : équipements
+  document.getElementById("houseEquipmentForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const name = document.getElementById("houseEquipmentName").value.trim();
+    const date = document.getElementById("houseEquipmentDate").value;
+
+    if (!name) return;
+
+    data.houseEquipment.push({
+      id: makeId(),
+      name,
+      date
+    });
+
+    event.target.reset();
+    save();
+  });
+
+  // MAISON : entretien et réparations
+  document.getElementById("houseMaintenanceForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const title = document.getElementById("houseMaintenanceTitle").value.trim();
+    if (!title) return;
+
+    data.houseMaintenance.push({
+      id: makeId(),
+      title,
+      date: document.getElementById("houseMaintenanceDate").value,
+      type: document.getElementById("houseMaintenanceType").value,
+      done: false
+    });
+
+    event.target.reset();
+    save();
+  });
+
+  // BLOC-NOTES FAMILIAL
+  document.getElementById("familyNoteForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const title = document.getElementById("familyNoteTitle").value.trim();
+    const content = document.getElementById("familyNoteContent").value.trim();
+
+    if (!title || !content) return;
+
+    data.familyNotes.unshift({
+      id: makeId(),
+      title,
+      content,
+      category: document.getElementById("familyNoteCategory").value,
+      date: localDateISO(new Date())
+    });
+
+    event.target.reset();
+    save();
+  });
+
+  // VÉHICULES : ajout
+  document.getElementById("vehicleForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const name = document.getElementById("vehicleName").value.trim();
+    if (!name) return;
+
+    data.vehicles.push({
+      id: makeId(),
+      name,
+      plate: document.getElementById("vehiclePlate").value.trim(),
+      mileage: document.getElementById("vehicleMileage").value
+    });
+
+    event.target.reset();
+    save();
+  });
+
+  // VÉHICULES : échéances
+  document.getElementById("vehicleMaintenanceForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const vehicleId = document.getElementById("vehicleMaintenanceVehicle").value;
+    const title = document.getElementById("vehicleMaintenanceTitle").value.trim();
+
+    if (!vehicleId || !title) return;
+
+    data.vehicleMaintenance.push({
+      id: makeId(),
+      vehicleId,
+      title,
+      date: document.getElementById("vehicleMaintenanceDate").value,
+      mileage: document.getElementById("vehicleMaintenanceMileage").value,
+      done: false
+    });
+
+    event.target.reset();
+    save();
+  });
+
+  // ESPACE ENFANTS : missions
+  document.getElementById("childMissionForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const title = document.getElementById("childMissionTitle").value.trim();
+    if (!title) return;
+
+    data.childMissions.push({
+      id: makeId(),
+      title,
+      person: document.getElementById("childMissionPerson").value,
+      points: Number(document.getElementById("childMissionPoints").value) || 1,
+      date: document.getElementById("childMissionDate").value,
+      done: false
+    });
+
+    event.target.reset();
+    document.getElementById("childMissionPoints").value = 1;
+    save();
+  });
+
+  // ESPACE ENFANTS : objectifs
+  document.getElementById("childGoalForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const title = document.getElementById("childGoalTitle").value.trim();
+    if (!title) return;
+
+    data.childGoals.push({
+      id: makeId(),
+      title,
+      person: document.getElementById("childGoalPerson").value,
+      points: Number(document.getElementById("childGoalPoints").value) || 10
+    });
+
+    event.target.reset();
+    document.getElementById("childGoalPoints").value = 10;
+    save();
+  });
+
+  // Validation des entretiens et des missions
+  document.addEventListener("click", event => {
+    const houseButton = event.target.closest("[data-house-toggle]");
+    if (houseButton) {
+      const item = data.houseMaintenance.find(
+        entry => entry.id === houseButton.dataset.houseToggle
+      );
+      if (item) {
+        item.done = !item.done;
+        save();
+      }
+      return;
+    }
+
+    const vehicleButton = event.target.closest("[data-vehicle-toggle]");
+    if (vehicleButton) {
+      const item = data.vehicleMaintenance.find(
+        entry => entry.id === vehicleButton.dataset.vehicleToggle
+      );
+      if (item) {
+        item.done = !item.done;
+        save();
+      }
+      return;
+    }
+
+    const missionButton = event.target.closest("[data-child-mission-toggle]");
+    if (missionButton) {
+      const item = data.childMissions.find(
+        entry => entry.id === missionButton.dataset.childMissionToggle
+      );
+      if (item) {
+        item.done = !item.done;
+        save();
+      }
+    }
+  });
+
+  // AFFICHAGE : MAISON
+  function renderHouse() {
+    const equipmentList = document.getElementById("houseEquipmentList");
+    const maintenanceList = document.getElementById("houseMaintenanceList");
+
+    document.getElementById("houseEquipmentCount").textContent =
+      data.houseEquipment.length;
+
+    document.getElementById("houseMaintenanceCount").textContent =
+      data.houseMaintenance.filter(item => !item.done).length;
+
+    equipmentList.innerHTML = data.houseEquipment.length
+      ? data.houseEquipment.map(item => `
+          <div class="item-row">
+            <div class="item-main">
+              <strong>${escapeHTML(item.name)}</strong>
+              <small>${item.date ? "Acheté le " + formatDate(item.date) : "Date non renseignée"}</small>
+            </div>
+            <button class="delete-button" data-delete="houseEquipment" data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+          </div>
+        `).join("")
+      : '<p class="empty-state">Aucun équipement enregistré pour le moment.</p>';
+
+    maintenanceList.innerHTML = data.houseMaintenance.length
+      ? data.houseMaintenance.map(item => `
+          <div class="item-row ${item.done ? "done" : ""}">
+            <button class="check-button ${item.done ? "checked" : ""}" data-house-toggle="${escapeHTML(item.id)}" aria-label="Changer le statut">${item.done ? "✓" : ""}</button>
+            <div class="item-main">
+              <strong>${escapeHTML(item.title)}</strong>
+              <small>${escapeHTML(item.type)}${item.date ? " · " + formatDate(item.date) : " · Sans date"}</small>
+            </div>
+            <button class="delete-button" data-delete="houseMaintenance" data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+          </div>
+        `).join("")
+      : '<p class="empty-state">Aucun entretien ou travaux programmés.</p>';
+  }
+
+  // AFFICHAGE : BLOC-NOTES
+  function renderFamilyNotes() {
+    const container = document.getElementById("familyNotesList");
+
+    container.innerHTML = data.familyNotes.length
+      ? data.familyNotes.map(item => `
+          <div class="item-row">
+            <div class="item-main">
+              <strong>${escapeHTML(item.title)}</strong>
+              <small>${escapeHTML(item.category)} · ${formatDate(item.date)}</small>
+              <p class="family-note-content">${escapeHTML(item.content).replace(/\n/g, "<br>")}</p>
+            </div>
+            <button class="delete-button" data-delete="familyNotes" data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+          </div>
+        `).join("")
+      : '<p class="empty-state">Aucune note familiale pour le moment.</p>';
+  }
+
+  // AFFICHAGE : VÉHICULES
+  function renderVehicles() {
+    const vehiclesList = document.getElementById("vehiclesList");
+    const maintenanceList = document.getElementById("vehicleMaintenanceList");
+    const vehicleSelect = document.getElementById("vehicleMaintenanceVehicle");
+
+    vehiclesList.innerHTML = data.vehicles.length
+      ? data.vehicles.map(item => `
+          <div class="item-row">
+            <div class="item-main">
+              <strong>${escapeHTML(item.name)}</strong>
+              <small>${item.plate ? "Immatriculation : " + escapeHTML(item.plate) + " · " : ""}${item.mileage ? escapeHTML(item.mileage) + " km" : "Kilométrage non renseigné"}</small>
+            </div>
+            <button class="delete-button" data-delete="vehicles" data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+          </div>
+        `).join("")
+      : '<p class="empty-state">Ajoutez votre premier véhicule pour commencer le suivi.</p>';
+
+    const previousValue = vehicleSelect.value;
+    vehicleSelect.innerHTML = '<option value="">Choisir un véhicule</option>' +
+      data.vehicles.map(item => `
+        <option value="${escapeHTML(item.id)}">${escapeHTML(item.name)}</option>
+      `).join("");
+
+    if (data.vehicles.some(item => item.id === previousValue)) {
+      vehicleSelect.value = previousValue;
+    }
+
+    maintenanceList.innerHTML = data.vehicleMaintenance.length
+      ? data.vehicleMaintenance.map(item => {
+          const vehicle = data.vehicles.find(car => car.id === item.vehicleId);
+          return `
+            <div class="item-row ${item.done ? "done" : ""}">
+              <button class="check-button ${item.done ? "checked" : ""}" data-vehicle-toggle="${escapeHTML(item.id)}" aria-label="Changer le statut">${item.done ? "✓" : ""}</button>
+              <div class="item-main">
+                <strong>${escapeHTML(item.title)}</strong>
+                <small>${vehicle ? escapeHTML(vehicle.name) : "Véhicule supprimé"}${item.date ? " · " + formatDate(item.date) : ""}${item.mileage ? " · " + escapeHTML(item.mileage) + " km" : ""}</small>
+              </div>
+              <button class="delete-button" data-delete="vehicleMaintenance" data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+            </div>
+          `;
+        }).join("")
+      : '<p class="empty-state">Aucune échéance enregistrée.</p>';
+  }
+
+  // AFFICHAGE : ESPACE ENFANTS
+  function renderChildren() {
+    const missionsList = document.getElementById("childMissionsList");
+    const goalsList = document.getElementById("childGoalsList");
+
+    const pointsFor = person => data.childMissions
+      .filter(item => item.done && (item.person === person || item.person === "Les deux"))
+      .reduce((sum, item) => sum + Number(item.points || 0), 0);
+
+    document.getElementById("emmaPoints").textContent = pointsFor("Emma");
+    document.getElementById("jadePoints").textContent = pointsFor("Jade");
+
+    missionsList.innerHTML = data.childMissions.length
+      ? data.childMissions.map(item => `
+          <div class="item-row ${item.done ? "done" : ""}">
+            <button class="check-button ${item.done ? "checked" : ""}" data-child-mission-toggle="${escapeHTML(item.id)}" aria-label="Valider la mission">${item.done ? "✓" : ""}</button>
+            <div class="item-main">
+              <strong>${escapeHTML(item.title)}</strong>
+              <small>${escapeHTML(item.person)} · ${item.points} point${Number(item.points) > 1 ? "s" : ""}${item.date ? " · " + formatDate(item.date) : ""}</small>
+            </div>
+            <button class="delete-button" data-delete="childMissions" data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+          </div>
+        `).join("")
+      : '<p class="empty-state">Aucune mission pour le moment. Ajoutez-en une !</p>';
+
+    goalsList.innerHTML = data.childGoals.length
+      ? data.childGoals.map(item => `
+          <div class="item-row">
+            <div class="item-main">
+              <strong>${escapeHTML(item.title)}</strong>
+              <small>${escapeHTML(item.person)} · Objectif : ${item.points} points</small>
+            </div>
+            <button class="delete-button" data-delete="childGoals" data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
+          </div>
+        `).join("")
+      : '<p class="empty-state">Aucun objectif défini pour le moment.</p>';
+  }
+
   // ==========================================
   // BUDGET
   // ==========================================
