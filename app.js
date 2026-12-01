@@ -12,19 +12,30 @@
 
   
   const defaultData = {
-    tasks: [],
-    events: [],
-    shopping: [],
-    shoppingNote: "",
-    expenses: [],
-    houseEquipment: [],
-    houseMaintenance: [],
-    familyNotes: [],
-    vehicles: [],
-    vehicleMaintenance: [],
-    childMissions: [],
-    childGoals: []
-  };
+  tasks: [],
+  events: [],
+  shopping: [],
+  shoppingNote: "",
+  expenses: [],
+  houseEquipment: [],
+  houseMaintenance: [],
+  familyNotes: [],
+  vehicles: [],
+  vehicleMaintenance: [],
+  childMissions: [],
+  childGoals: [],
+  dogProfile: {
+    name: "Vaïko",
+    breed: "Berger Américain Miniature",
+    sex: "Mâle",
+    birthDate: "",
+    weight: "",
+    vet: "",
+    vetPhone: "",
+    food: "",
+    notes: ""
+  }
+};
 
 
   const firebaseConfig = {
