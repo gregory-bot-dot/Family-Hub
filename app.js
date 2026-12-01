@@ -60,46 +60,65 @@
 
   
   function cloneDefault() {
-    return {
-      tasks: [],
-      events: [],
-      shopping: [],
-      shoppingNote: "",
-      expenses: [],
-      houseEquipment: [],
-      houseMaintenance: [],
-      familyNotes: [],
-      vehicles: [],
-      vehicleMaintenance: [],
-      childMissions: [],
-      childGoals: []
-    };
-  }
+  return {
+    tasks: [],
+    events: [],
+    shopping: [],
+    shoppingNote: "",
+    expenses: [],
+    houseEquipment: [],
+    houseMaintenance: [],
+    familyNotes: [],
+    vehicles: [],
+    vehicleMaintenance: [],
+    childMissions: [],
+    childGoals: [],
+    dogProfile: {
+      name: "Vaïko",
+      breed: "Berger Américain Miniature",
+      sex: "Mâle",
+      birthDate: "",
+      weight: "",
+      vet: "",
+      vetPhone: "",
+      food: "",
+      notes: ""
+    }
+  };
+}
 
+function normalizeData(value) {
+  const result = value && typeof value === "object"
+    ? value
+    : cloneDefault();
 
-  
-  function normalizeData(value) {
-    const result = value && typeof value === "object"
-      ? value
-      : cloneDefault();
+  const defaults = cloneDefault();
 
-    return {
-      tasks: Array.isArray(result.tasks) ? result.tasks : [],
-      events: Array.isArray(result.events) ? result.events : [],
-      shopping: Array.isArray(result.shopping) ? result.shopping : [],
-      shoppingNote: typeof result.shoppingNote === "string"
-        ? result.shoppingNote
-        : "",
-      expenses: Array.isArray(result.expenses) ? result.expenses : [],
-      houseEquipment: Array.isArray(result.houseEquipment) ? result.houseEquipment : [],
-      houseMaintenance: Array.isArray(result.houseMaintenance) ? result.houseMaintenance : [],
-      familyNotes: Array.isArray(result.familyNotes) ? result.familyNotes : [],
-      vehicles: Array.isArray(result.vehicles) ? result.vehicles : [],
-      vehicleMaintenance: Array.isArray(result.vehicleMaintenance) ? result.vehicleMaintenance : [],
-      childMissions: Array.isArray(result.childMissions) ? result.childMissions : [],
-      childGoals: Array.isArray(result.childGoals) ? result.childGoals : []
-    };
-  }
+  return {
+    ...defaults,
+    ...result,
+    tasks: Array.isArray(result.tasks) ? result.tasks : [],
+    events: Array.isArray(result.events) ? result.events : [],
+    shopping: Array.isArray(result.shopping) ? result.shopping : [],
+    shoppingNote: typeof result.shoppingNote === "string"
+      ? result.shoppingNote
+      : "",
+    expenses: Array.isArray(result.expenses) ? result.expenses : [],
+    houseEquipment: Array.isArray(result.houseEquipment) ? result.houseEquipment : [],
+    houseMaintenance: Array.isArray(result.houseMaintenance) ? result.houseMaintenance : [],
+    familyNotes: Array.isArray(result.familyNotes) ? result.familyNotes : [],
+    vehicles: Array.isArray(result.vehicles) ? result.vehicles : [],
+    vehicleMaintenance: Array.isArray(result.vehicleMaintenance) ? result.vehicleMaintenance : [],
+    childMissions: Array.isArray(result.childMissions) ? result.childMissions : [],
+    childGoals: Array.isArray(result.childGoals) ? result.childGoals : [],
+    dogProfile: {
+      ...defaults.dogProfile,
+      ...(result.dogProfile && typeof result.dogProfile === "object"
+        ? result.dogProfile
+        : {})
+    }
+  };
+}
 
 
   function loadData() {
