@@ -58,7 +58,7 @@
       events: Array.isArray(result.events) ? result.events : [],
       shopping: Array.isArray(result.shopping) ? result.shopping : [],
       shoppingNote: typeof result.shoppingNote === "string"
-      ? result.shopping note
+      ? result.shoppingNote
     : "",
       expenses: Array.isArray(result.expenses) ? result.expenses : []
     };
