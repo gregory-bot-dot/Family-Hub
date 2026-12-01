@@ -2250,29 +2250,60 @@ if (quickVoiceButton) {
   // AFFICHAGE DES COURSES
   // ==========================================
 
-  function renderShopping() {
-    document.getElementById("shoppingCount").textContent =
-      data.shopping.filter(item => !item.done).length;
+  
+function renderShopping() {
+  const shoppingCount = document.getElementById("shoppingCount");
+  const shoppingList = document.getElementById("shoppingList");
 
-    document.getElementById("shoppingList").innerHTML = data.shopping.length
-      ? data.shopping.map(item => `
-        <div class="item-row ${item.done ? "done" : ""}">
-          <button class="check-button ${item.done ? "checked" : ""}"
-            data-shopping-toggle="${escapeHTML(item.id)}"
-            aria-label="Changer le statut">${item.done ? "✓" : ""}</button>
+  const pending = data.shopping.filter(item => !item.done);
+  const completed = data.shopping.filter(item => item.done);
 
-          <div class="item-main">
-            <strong>${escapeHTML(item.title)}</strong>
-          </div>
-
-          <button class="delete-button"
-            data-delete="shopping"
-            data-id="${escapeHTML(item.id)}"
-            aria-label="Supprimer">×</button>
-        </div>
-      `).join("")
-      : '<p class="empty-state">Votre liste est vide.</p>';
+  if (shoppingCount) {
+    shoppingCount.textContent = pending.length;
   }
+
+  if (!shoppingList) return;
+
+  function renderItems(items) {
+    return items.map(item => `
+      <div class="item-row ${item.done ? "done" : ""}">
+        <button type="button"
+          class="check-button ${item.done ? "checked" : ""}"
+          data-shopping-toggle="${escapeHTML(item.id)}"
+          aria-label="Changer le statut">
+          ${item.done ? "✓" : ""}
+        </button>
+
+        <div class="item-main">
+          <strong>${escapeHTML(item.title)}</strong>
+        </div>
+
+        <button type="button"
+          class="delete-button"
+          data-delete="shopping"
+          data-id="${escapeHTML(item.id)}"
+          aria-label="Supprimer">×</button>
+      </div>
+    `).join("");
+  }
+
+  shoppingList.innerHTML = `
+    <div class="shopping-group">
+      <h3>À acheter (${pending.length})</h3>
+
+      ${pending.length
+        ? renderItems(pending)
+        : '<p class="empty-state">Tout est acheté !</p>'}
+    </div>
+
+    ${completed.length ? `
+      <div class="shopping-group">
+        <h3>Déjà achetés (${completed.length})</h3>
+        ${renderItems(completed)}
+      </div>
+    ` : ""}
+  `;
+}
 
   // ==========================================
   // AFFICHAGE DU BUDGET
