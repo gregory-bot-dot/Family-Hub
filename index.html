@@ -970,119 +970,174 @@
         </p>
       </section>
 
-      <!-- FAMILLE -->
-      <section class="page" id="page-family">
-        <div class="page-heading">
-          <div>
-            <p class="eyebrow">CE QUI NOUS RASSEMBLE</p>
-            <h1>Famille & Vaïko</h1>
-            <p class="subheading">Un petit espace pour les membres de la tribu.</p>
-          </div>
-        </div>
 
-        <div class="family-grid">
-  <article class="family-card">
-    <div class="person-avatar">G</div>
-    <strong>Grégory</strong><small>Papa</small>
-  </article>
-  <article class="family-card">
-    <div class="person-avatar pink">M</div>
-    <strong>Marion</strong><small>Maman</small>
-  </article>
-  <article class="family-card">
-    <div class="person-avatar peach">E</div>
-    <strong>Emma</strong><small>La grande sœur</small>
-  </article>
-  <article class="family-card">
-    <div class="person-avatar purple">J</div>
-    <strong>Jade</strong><small>La petite sœur</small>
-  </article>
-  <article class="family-card dog-card">
-    <div class="person-avatar yellow">🐾</div>
-    <strong>Vaïko</strong><small>Notre compagnon</small>
-  </article>
-</div>
-
-<article class="panel dog-profile-panel">
-  <div class="panel-heading">
+<!-- FAMILLE -->
+<section class="page" id="page-family">
+  <div class="page-heading">
     <div>
-      <p class="eyebrow">NOTRE COMPAGNON</p>
-      <h2>La fiche de Vaïko</h2>
-    </div>
-    <span class="stat-icon green">🐾</span>
-  </div>
-
-  <div class="dog-profile-summary">
-    <div class="dog-profile-avatar">🐾</div>
-    <div>
-      <strong>Vaïko</strong>
-      <p>Berger Américain Miniature · Mâle</p>
-      <small>Notre fidèle compagnon</small>
+      <p class="eyebrow">CE QUI NOUS RASSEMBLE</p>
+      <h1>Famille & Vaïko</h1>
+      <p class="subheading">Choisissez un membre pour consulter sa fiche personnelle.</p>
     </div>
   </div>
 
-  <p class="subheading">
-    Son espace personnel pour retrouver toutes ses informations.
-      <form id="dogProfileForm" class="dog-profile-form">
-    <div class="dog-form-grid">
-
-      <label>Nom
-        <input id="dogName" type="text" value="Vaïko" required>
-      </label>
-
-      <label>Race
-        <input id="dogBreed" type="text" value="Berger Américain Miniature">
-      </label>
-
-      <label>Sexe
-        <select id="dogSex">
-          <option value="Mâle" selected>Mâle</option>
-          <option value="Femelle">Femelle</option>
-        </select>
-      </label>
-
-      <label>Date de naissance
-        <input id="dogBirthDate" type="date">
-      </label>
-
-      <label>Poids (kg)
-        <input id="dogWeight" type="number" min="0" max="100" step="0.1">
-      </label>
-
-      <label>Vétérinaire
-        <input id="dogVet" type="text">
-      </label>
-
-      <label>Téléphone du vétérinaire
-        <input id="dogVetPhone" type="tel">
-      </label>
-
-      <label class="dog-form-wide">Alimentation
-        <input id="dogFood" type="text" placeholder="Marque, quantité, habitudes...">
-      </label>
-
-      <label class="dog-form-wide">Habitudes et informations complémentaires
-        <textarea id="dogNotes" rows="4" placeholder="Ses habitudes, ses particularités..."></textarea>
-      </label>
-
-    </div>
-
-    <button class="primary-button" type="submit">
-      Enregistrer la fiche de Vaïko
+  <div class="family-grid">
+    <button type="button" class="family-card" data-family-profile="gregory">
+      <div class="person-avatar">G</div>
+      <strong>Grégory</strong><small>Papa</small>
     </button>
-    <p id="dogProfileMessage" class="notice">
-      Les informations seront sauvegardées dans Family Hub.
-    </p>
-  </form>
-</article>
-  </p>
-</article>
 
-        <a class="external-link"
-          href="https://gregory-bot-dot.github.io/Repas2/"
-          target="_blank" rel="noopener">
-          Ouvrir Repas2 pour organiser les menus <span>↗</span>
-        </a>
+    <button type="button" class="family-card" data-family-profile="marion">
+      <div class="person-avatar pink">M</div>
+      <strong>Marion</strong><small>Maman</small>
+    </button>
+
+    <button type="button" class="family-card" data-family-profile="emma">
+      <div class="person-avatar peach">E</div>
+      <strong>Emma</strong><small>La grande sœur</small>
+    </button>
+
+    <button type="button" class="family-card" data-family-profile="jade">
+      <div class="person-avatar purple">J</div>
+      <strong>Jade</strong><small>La petite sœur</small>
+    </button>
+
+    <button type="button" class="family-card dog-card" data-family-profile="vaiko">
+      <div class="person-avatar yellow">🐾</div>
+      <strong>Vaïko</strong><small>Notre compagnon</small>
+    </button>
+  </div>
+
+  <!-- FICHE GRÉGORY -->
+  <article class="panel family-profile-panel" id="profile-gregory" hidden>
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">FICHE PERSONNELLE</p>
+        <h2>Grégory</h2>
+      </div>
+      <span class="stat-icon green">G</span>
+    </div>
+    <p class="subheading">La fiche personnelle de Grégory sera à compléter.</p>
+  </article>
+
+  <!-- FICHE MARION -->
+  <article class="panel family-profile-panel" id="profile-marion" hidden>
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">FICHE PERSONNELLE</p>
+        <h2>Marion</h2>
+      </div>
+      <span class="stat-icon peach">M</span>
+    </div>
+    <p class="subheading">La fiche personnelle de Marion sera à compléter.</p>
+  </article>
+
+  <!-- FICHE EMMA -->
+  <article class="panel family-profile-panel" id="profile-emma" hidden>
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">FICHE PERSONNELLE</p>
+        <h2>Emma</h2>
+      </div>
+      <span class="stat-icon peach">E</span>
+    </div>
+    <p class="subheading">La fiche personnelle d'Emma sera à compléter.</p>
+  </article>
+
+  <!-- FICHE JADE -->
+  <article class="panel family-profile-panel" id="profile-jade" hidden>
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">FICHE PERSONNELLE</p>
+        <h2>Jade</h2>
+      </div>
+      <span class="stat-icon lavender">J</span>
+    </div>
+    <p class="subheading">La fiche personnelle de Jade sera à compléter.</p>
+  </article>
+
+  <!-- FICHE VAÏKO -->
+  <article class="panel dog-profile-panel family-profile-panel" id="profile-vaiko" hidden>
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">NOTRE COMPAGNON</p>
+        <h2>La fiche de Vaïko</h2>
+      </div>
+      <span class="stat-icon green">🐾</span>
+    </div>
+
+    <div class="dog-profile-summary">
+      <div class="dog-profile-avatar">🐾</div>
+      <div>
+        <strong>Vaïko</strong>
+        <p>Berger Américain Miniature · Mâle</p>
+        <small>Notre fidèle compagnon</small>
+      </div>
+    </div>
+
+    <p class="subheading">
+      Son espace personnel pour retrouver toutes ses informations.
+    </p>
+
+    <form id="dogProfileForm" class="dog-profile-form">
+      <div class="dog-form-grid">
+        <label>Nom
+          <input id="dogName" type="text" value="Vaïko" required>
+        </label>
+
+        <label>Race
+          <input id="dogBreed" type="text" value="Berger Américain Miniature">
+        </label>
+
+        <label>Sexe
+          <select id="dogSex">
+            <option value="Mâle" selected>Mâle</option>
+            <option value="Femelle">Femelle</option>
+          </select>
+        </label>
+
+        <label>Date de naissance
+          <input id="dogBirthDate" type="date">
+        </label>
+
+        <label>Poids (kg)
+          <input id="dogWeight" type="number" min="0" max="100" step="0.1">
+        </label>
+
+        <label>Vétérinaire
+          <input id="dogVet" type="text">
+        </label>
+
+        <label>Téléphone du vétérinaire
+          <input id="dogVetPhone" type="tel">
+        </label>
+
+        <label class="dog-form-wide">Alimentation
+          <input id="dogFood" type="text" placeholder="Marque, quantité, habitudes...">
+        </label>
+
+        <label class="dog-form-wide">Habitudes et informations complémentaires
+          <textarea id="dogNotes" rows="4" placeholder="Ses habitudes, ses particularités..."></textarea>
+        </label>
+      </div>
+
+      <button class="primary-button" type="submit">
+        Enregistrer la fiche de Vaïko
+      </button>
+
+      <p id="dogProfileMessage" class="notice">
+        Les informations seront sauvegardées dans Family Hub.
+      </p>
+    </form>
+  </article>
+
+  <a class="external-link"
+     href="https://gregory-bot-dot.github.io/Repas2/"
+     target="_blank" rel="noopener">
+    Ouvrir Repas2 pour organiser les menus <span>↗</span>
+  </a>
+</section>
+
       </section>
 
       <footer class="footer">
