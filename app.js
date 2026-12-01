@@ -11,11 +11,12 @@
   const STORAGE_KEY = "familyHub_v1";
 
   const defaultData = {
-    tasks: [],
-    events: [],
-    shopping: [],
-    expenses: []
-  };
+  tasks: [],
+  events: [],
+  shopping: [],
+  shoppingNote: "",
+  expenses: []
+};
 
   const firebaseConfig = {
     apiKey: "AIzaSyD-lfTL1pI4rTr7Pa3CbKUTZHhEsmtW9A8",
@@ -38,13 +39,14 @@
   let saveTimer = null;
 
   function cloneDefault() {
-    return {
-      tasks: [],
-      events: [],
-      shopping: [],
-      expenses: []
-    };
-  }
+  return {
+    tasks: [],
+    events: [],
+    shopping: [],
+    shoppingNote: "",
+    expenses: []
+  };
+}
 
   function normalizeData(value) {
     const result = value && typeof value === "object"
