@@ -127,296 +127,321 @@
         </div>
       </header>
 
-      <!-- ACCUEIL -->
-      <section class="page active" id="page-home">
+      
+<!-- ACCUEIL -->
+<section class="page active" id="page-home">
 
-        <div class="welcome-row">
-          <div>
-            <p class="eyebrow">VOTRE ESPACE FAMILIAL</p>
-            <h1>Bonjour Grégory <span>☀️</span></h1>
-            <p class="subheading">Tout ce qui compte pour la famille, au même endroit.</p>
-          </div>
-          <div class="welcome-date" id="welcomeDate"></div>
-        </div>
-<!-- PRIORITÉS DU JOUR -->
-<section class="daily-priorities panel" id="dailyPriorities">
-  <div class="panel-heading">
+  <!-- BIENVENUE -->
+  <div class="welcome-row">
     <div>
-      <p class="eyebrow">POUR AUJOURD'HUI</p>
-      <h2>Les priorités du jour</h2>
-      <p class="subheading">L'essentiel à garder en tête aujourd'hui.</p>
+      <p class="eyebrow">VOTRE ESPACE FAMILIAL</p>
+      <h1>Bonjour Grégory <span>☀️</span></h1>
+      <p class="subheading">
+        Une journée bien organisée, pour profiter davantage des moments ensemble.
+      </p>
     </div>
-    <span class="priority-icon">✦</span>
+    <div class="welcome-date" id="welcomeDate"></div>
   </div>
 
-  <div class="priorities-grid">
-
-    <article class="priority-card priority-events">
-      <div class="priority-card-heading">
-        <span class="priority-symbol">📅</span>
-        <div>
-          <strong>Les rendez-vous</strong>
-          <small>Aujourd'hui</small>
-        </div>
+  <!-- PRIORITÉS DU JOUR -->
+  <section class="daily-priorities panel" id="dailyPriorities">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">POUR AUJOURD'HUI</p>
+        <h2>Les priorités du jour</h2>
+        <p class="subheading">L'essentiel à garder en tête aujourd'hui.</p>
       </div>
-      <div id="todayPriorityEvents">
-        <p class="empty-state">Chargement…</p>
+      <span class="priority-icon">✦</span>
+    </div>
+
+    <div class="priorities-grid">
+      <article class="priority-card priority-events">
+        <div class="priority-card-heading">
+          <span class="priority-symbol">📅</span>
+          <div>
+            <strong>Les rendez-vous</strong>
+            <small>Aujourd'hui</small>
+          </div>
+        </div>
+        <div id="todayPriorityEvents">
+          <p class="empty-state">Chargement…</p>
+        </div>
+      </article>
+
+      <article class="priority-card priority-tasks">
+        <div class="priority-card-heading">
+          <span class="priority-symbol">✓</span>
+          <div>
+            <strong>Les choses à faire</strong>
+            <small>À terminer</small>
+          </div>
+        </div>
+        <div id="todayPriorityTasks">
+          <p class="empty-state">Chargement…</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="priority-footer" id="priorityFooter">
+      Chaque petit pas compte.
+    </div>
+  </section>
+
+  <!-- PLANNING DE LA JOURNÉE -->
+  <section class="daily-planner panel" aria-label="Planning familial">
+    <div class="planner-topline">
+      <div>
+        <p class="eyebrow">LE PROGRAMME DE LA FAMILLE</p>
+        <h2>Notre journée</h2>
+        <p class="subheading">Tous les rendez-vous, au même endroit.</p>
+      </div>
+
+      <div class="planner-actions">
+        <button class="primary-button planner-add-button"
+          id="openPlanningForm" type="button">
+          ＋ Nouvelle planification
+        </button>
+
+        <button class="voice-planning-button"
+          id="voicePlanningButton" type="button"
+          aria-label="Dicter une planification">
+          <span>🎙️</span>
+          <span>Dicter</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="day-bubble" id="planningDayBubble">
+      <div class="day-bubble-main">
+        <span class="day-bubble-weekday" id="planningSelectedWeekday">
+          Aujourd'hui
+        </span>
+        <strong id="planningSelectedDate"></strong>
+      </div>
+      <span class="day-bubble-count" id="planningDayCount">0 activité</span>
+    </div>
+
+    <div class="planning-days" id="planningDays"
+      aria-label="Choisir un jour"></div>
+
+    <div class="planning-timeline" id="planningTimeline">
+      <p class="empty-state">Chargement du planning…</p>
+    </div>
+  </section>
+
+  <!-- VUE D'ENSEMBLE -->
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">VUE D'ENSEMBLE</p>
+      <h2>Le quotidien</h2>
+    </div>
+    <span class="muted" id="overviewDate"></span>
+  </div>
+
+  <div class="stats-grid">
+    <article class="stat-card">
+      <div class="stat-icon green">✓</div>
+      <div>
+        <span>À faire</span>
+        <strong id="taskCount">0</strong>
+        <small>tâches en attente</small>
       </div>
     </article>
 
-    <article class="priority-card priority-tasks">
-      <div class="priority-card-heading">
-        <span class="priority-symbol">✓</span>
-        <div>
-          <strong>Les choses à faire</strong>
-          <small>À terminer</small>
-        </div>
-      </div>
-      <div id="todayPriorityTasks">
-        <p class="empty-state">Chargement…</p>
+    <article class="stat-card">
+      <div class="stat-icon peach">▦</div>
+      <div>
+        <span>À venir</span>
+        <strong id="eventCount">0</strong>
+        <small>rendez-vous enregistrés</small>
       </div>
     </article>
 
+    <article class="stat-card">
+      <div class="stat-icon lavender">🛒</div>
+      <div>
+        <span>Courses</span>
+        <strong id="shoppingCount">0</strong>
+        <small>articles à acheter</small>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon yellow">€</div>
+      <div>
+        <span>Dépenses du mois</span>
+        <strong id="monthlyExpenseTotal">0 €</strong>
+        <small>total enregistré ce mois</small>
+      </div>
+    </article>
   </div>
 
-  <div class="priority-footer" id="priorityFooter">
-    Chaque petit pas compte.
+  <!-- PROCHAINES TÂCHES ET RENDEZ-VOUS -->
+  <div class="dashboard-grid">
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">À NE PAS OUBLIER</p>
+          <h3>Les prochaines tâches</h3>
+        </div>
+        <button class="text-button" data-go="tasks">Tout voir →</button>
+      </div>
+
+      <div id="homeTasks" class="compact-list">
+        <p class="empty-state">Aucune tâche pour le moment.</p>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">AGENDA</p>
+          <h3>Prochains rendez-vous</h3>
+        </div>
+        <button class="text-button" data-go="calendar">
+          Calendrier →
+        </button>
+      </div>
+
+      <div id="homeEvents" class="compact-list">
+        <p class="empty-state">Aucun rendez-vous enregistré.</p>
+      </div>
+    </article>
   </div>
-</section>
-<!-- PLANNING VISUEL DE LA JOURNÉE -->
-<section class="daily-planner panel" aria-label="Planning familial">
-  
-<div class="planner-topline">
-  <div>
-    <p class="eyebrow">LE PROGRAMME DE LA FAMILLE</p>
-    <h2>Notre journée</h2>
-    <p class="subheading">Tous les rendez-vous, au même endroit.</p>
-  </div>
 
-  <div class="planner-actions">
-    <button class="primary-button planner-add-button"
-      id="openPlanningForm" type="button">
-      ＋ Nouvelle planification
-    </button>
-
-    <button class="voice-planning-button"
-      id="voicePlanningButton" type="button"
-      aria-label="Dicter une planification">
-      <span>🎙️</span>
-      <span>Dicter</span>
-    </button>
-  </div>
-</div>
-
-
-  <div class="day-bubble" id="planningDayBubble">
-    <div class="day-bubble-main">
-      <span class="day-bubble-weekday" id="planningSelectedWeekday">Aujourd'hui</span>
-      <strong id="planningSelectedDate"></strong>
+  <!-- RÉSUMÉ DE LA SEMAINE -->
+  <section class="panel weekly-summary">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">GARDER LE RYTHME</p>
+        <h3>Cette semaine en famille</h3>
+      </div>
+      <span class="stat-icon green">✦</span>
     </div>
-    <span class="day-bubble-count" id="planningDayCount">0 activité</span>
+
+    <div class="weekly-summary-grid">
+      <div class="weekly-summary-item">
+        <span>À faire</span>
+        <strong id="weekTaskCount">0</strong>
+        <small>tâches restantes</small>
+      </div>
+
+      <div class="weekly-summary-item">
+        <span>Agenda</span>
+        <strong id="weekEventCount">0</strong>
+        <small>rendez-vous cette semaine</small>
+      </div>
+
+      <div class="weekly-summary-item">
+        <span>Courses</span>
+        <strong id="weekShoppingCount">0</strong>
+        <small>articles restants</small>
+      </div>
+
+      <div class="weekly-summary-item">
+        <span>Budget du mois</span>
+        <strong id="weekExpenseTotal">0 €</strong>
+        <small>dépenses enregistrées</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACCÈS RAPIDES -->
+  <div class="section-heading quick-heading">
+    <div>
+      <p class="eyebrow">ACCÈS RAPIDE</p>
+      <h2>Les espaces de la famille</h2>
+      <p class="subheading">
+        Retrouvez rapidement les différents espaces de Family Hub.
+      </p>
+    </div>
   </div>
 
-  <div class="planning-days" id="planningDays" aria-label="Choisir un jour"></div>
+  <div class="quick-grid">
 
-  <div class="planning-timeline" id="planningTimeline">
-    <p class="empty-state">Chargement du planning…</p>
+    <button class="quick-card" data-go="calendar">
+      <span class="quick-icon peach">▦</span>
+      <strong>Calendrier familial</strong>
+      <small>Dates et rendez-vous</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <button class="quick-card" data-go="tasks">
+      <span class="quick-icon green">✓</span>
+      <strong>Tâches</strong>
+      <small>À faire à la maison</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <button class="quick-card" data-go="shopping">
+      <span class="quick-icon lavender">🛒</span>
+      <strong>Courses</strong>
+      <small>Les achats à prévoir</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <button class="quick-card" data-go="house">
+      <span class="quick-icon yellow">🏠</span>
+      <strong>Maison</strong>
+      <small>Notre quotidien</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <button class="quick-card" data-go="notes">
+      <span class="quick-icon peach">📝</span>
+      <strong>Bloc-notes</strong>
+      <small>Nos idées et informations</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <button class="quick-card" data-go="vehicles">
+      <span class="quick-icon green">🚗</span>
+      <strong>Véhicules</strong>
+      <small>Suivi de nos véhicules</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <button class="quick-card" data-go="children">
+      <span class="quick-icon lavender">👧</span>
+      <strong>Espace enfants</strong>
+      <small>Emma et Jade</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <button class="quick-card" data-go="family">
+      <span class="quick-icon peach">♡</span>
+      <strong>Famille & Vaïko</strong>
+      <small>Nos fiches personnelles</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <button class="quick-card" data-go="documents">
+      <span class="quick-icon yellow">▤</span>
+      <strong>Documents</strong>
+      <small>Nos documents familiaux</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <button class="quick-card" data-go="budget">
+      <span class="quick-icon green">€</span>
+      <strong>Budget</strong>
+      <small>Suivi des dépenses</small>
+      <span class="quick-arrow">↗</span>
+    </button>
+
+    <a class="quick-card repas-card"
+      href="https://gregory-bot-dot.github.io/Repas2/"
+      target="_blank" rel="noopener">
+      <span class="quick-icon yellow">🍽</span>
+      <strong>Repas2</strong>
+      <small>Menus et recettes</small>
+      <span class="quick-arrow">↗</span>
+    </a>
+
   </div>
+
 </section>
 
-        <div class="hero-card">
-          <div class="hero-copy">
-            <span class="hero-kicker">LA VIE DE FAMILLE</span>
-            <h2>Organisons le quotidien,<br>profitons du reste.</h2>
-            <p>Retrouvez ici les rendez-vous, les tâches et les informations utiles de la maison.</p>
-            <button class="light-button" data-go="calendar">
-              Voir le calendrier <span>→</span>
-            </button>
-          </div>
-
-          <div class="hero-art" aria-hidden="true">
-            <div class="sun"></div>
-            <div class="hill hill-one"></div>
-            <div class="hill hill-two"></div>
-            <div class="little-house"><span></span></div>
-          </div>
-        </div>
-
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">VUE D'ENSEMBLE</p>
-            <h2>Le quotidien</h2>
-          </div>
-          <span class="muted" id="overviewDate"></span>
-        </div>
-
-        <div class="stats-grid">
-          <article class="stat-card">
-            <div class="stat-icon green">✓</div>
-            <div>
-              <span>À faire</span>
-              <strong id="taskCount">0</strong>
-              <small>tâches en attente</small>
-            </div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-icon peach">▦</div>
-            <div>
-              <span>À venir</span>
-              <strong id="eventCount">0</strong>
-              <small>rendez-vous enregistrés</small>
-            </div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-icon lavender">🛒</div>
-            <div>
-              <span>Courses</span>
-              <strong id="shoppingCount">0</strong>
-              <small>articles à acheter</small>
-            </div>
-          </article>
-
-                    <article class="stat-card">
-            <div class="stat-icon yellow">€</div>
-            <div>
-              <span>Dépenses du mois</span>
-              <strong id="monthlyExpenseTotal">0 €</strong>
-              <small>total enregistré ce mois</small>
-            </div>
-          </article>
-        </div>
-
-        <div class="dashboard-grid">
-          <article class="panel">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow">À NE PAS OUBLIER</p>
-                <h3>Les prochaines tâches</h3>
-              </div>
-              <button class="text-button" data-go="tasks">Tout voir →</button>
-            </div>
-            <div id="homeTasks" class="compact-list">
-              <p class="empty-state">Aucune tâche pour le moment.</p>
-            </div>
-          </article>
-
-          <article class="panel">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow">AGENDA</p>
-                <h3>Prochains rendez-vous</h3>
-              </div>
-              <button class="text-button" data-go="calendar">Calendrier →</button>
-            </div>
-            <div id="homeEvents" class="compact-list">
-              <p class="empty-state">Aucun rendez-vous enregistré.</p>
-            </div>
-          </article>
-        </div>
-        <section class="panel weekly-summary">
-          <div class="panel-heading">
-            <div>
-              <p class="eyebrow">GARDER LE RYTHME</p>
-              <h3>Cette semaine en famille</h3>
-            </div>
-            <span class="stat-icon green">✦</span>
-          </div>
-
-          <div class="weekly-summary-grid">
-            <div class="weekly-summary-item">
-              <span>À faire</span>
-              <strong id="weekTaskCount">0</strong>
-              <small>tâches restantes</small>
-            </div>
-
-            <div class="weekly-summary-item">
-              <span>Agenda</span>
-              <strong id="weekEventCount">0</strong>
-              <small>rendez-vous cette semaine</small>
-            </div>
-
-            <div class="weekly-summary-item">
-              <span>Courses</span>
-              <strong id="weekShoppingCount">0</strong>
-              <small>articles restants</small>
-            </div>
-
-            <div class="weekly-summary-item">
-              <span>Budget du mois</span>
-              <strong id="weekExpenseTotal">0 €</strong>
-              <small>dépenses enregistrées</small>
-            </div>
-          </div>
-        </section>
-        <div class="section-heading quick-heading">
-          <div>
-            <p class="eyebrow">ACCÈS RAPIDE</p>
-            <h2>Les espaces de la famille</h2>
-          </div>
-        </div>
-
-        <div class="quick-grid">
-          <button class="quick-card" data-go="calendar">
-            <span class="quick-icon peach">▦</span>
-            <strong>Calendrier familial</strong>
-            <small>Dates et rendez-vous</small>
-            <span class="quick-arrow">↗</span>
-          </button>
-
-          <button class="quick-card" data-go="tasks">
-            <span class="quick-icon green">✓</span>
-            <strong>Tâches</strong>
-            <small>À faire à la maison</small>
-            <span class="quick-arrow">↗</span>
-          </button>
-
-          <button class="quick-card" data-go="shopping">
-            <span class="quick-icon lavender">🛒</span>
-            <strong>Liste de courses</strong>
-            <small>Les achats à prévoir</small>
-            <span class="quick-arrow">↗</span>
-          </button>
-
-          <a class="quick-card repas-card"
-            href="https://gregory-bot-dot.github.io/Repas2/"
-            target="_blank" rel="noopener">
-            <span class="quick-icon yellow">🍽</span>
-            <strong>Repas2</strong>
-            <small>Menus et recettes</small>
-            <span class="quick-arrow">↗</span>
-          </a>
-        </div>
-      </section>
-
-      <!-- CALENDRIER -->
-      <section class="page" id="page-calendar">
-        <div class="page-heading">
-          <div>
-            <p class="eyebrow">S'ORGANISER</p>
-            <h1>Calendrier familial</h1>
-            <p class="subheading">Gardez les dates importantes à portée de main.</p>
-          </div>
-        </div>
-        
-<div class="calendar-view-switch">
-  <button type="button" id="calendarShowMonth" class="active">
-    Vue mois
-  </button>
-  <button type="button" id="calendarShowWeek">
-    Vue semaine
-  </button>
-</div>
-
-<div class="calendar-color-legend">
-  <span><i class="person-color-family"></i> Famille</span>
-  <span><i class="person-color-gregory"></i> Grégory</span>
-  <span><i class="person-color-marion"></i> Marion</span>
-  <span><i class="person-color-emma"></i> Emma</span>
-  <span><i class="person-color-jade"></i> Jade</span>
-  <span><i class="person-color-vaiko"></i> Vaïko</span>
-</div>
 
 <!-- CALENDRIER MENSUEL -->
 <section class="panel calendar-overview" id="calendarOverview">
