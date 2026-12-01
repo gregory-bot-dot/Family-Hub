@@ -1023,6 +1023,58 @@
 
   <p class="subheading">
     Son espace personnel pour retrouver toutes ses informations.
+      <form id="dogProfileForm" class="dog-profile-form">
+    <div class="dog-form-grid">
+
+      <label>Nom
+        <input id="dogName" type="text" value="Vaïko" required>
+      </label>
+
+      <label>Race
+        <input id="dogBreed" type="text" value="Berger Américain Miniature">
+      </label>
+
+      <label>Sexe
+        <select id="dogSex">
+          <option value="Mâle" selected>Mâle</option>
+          <option value="Femelle">Femelle</option>
+        </select>
+      </label>
+
+      <label>Date de naissance
+        <input id="dogBirthDate" type="date">
+      </label>
+
+      <label>Poids (kg)
+        <input id="dogWeight" type="number" min="0" max="100" step="0.1">
+      </label>
+
+      <label>Vétérinaire
+        <input id="dogVet" type="text">
+      </label>
+
+      <label>Téléphone du vétérinaire
+        <input id="dogVetPhone" type="tel">
+      </label>
+
+      <label class="dog-form-wide">Alimentation
+        <input id="dogFood" type="text" placeholder="Marque, quantité, habitudes...">
+      </label>
+
+      <label class="dog-form-wide">Habitudes et informations complémentaires
+        <textarea id="dogNotes" rows="4" placeholder="Ses habitudes, ses particularités..."></textarea>
+      </label>
+
+    </div>
+
+    <button class="primary-button" type="submit">
+      Enregistrer la fiche de Vaïko
+    </button>
+    <p id="dogProfileMessage" class="notice">
+      Les informations seront sauvegardées dans Family Hub.
+    </p>
+  </form>
+</article>
   </p>
 </article>
 
