@@ -2828,6 +2828,7 @@ if (shoppingNoteInput && document.activeElement !== shoppingNoteInput) {
   // ==========================================
 
   
+  
   function renderAll() {
     renderTasks();
     renderEvents();
@@ -2838,7 +2839,13 @@ if (shoppingNoteInput && document.activeElement !== shoppingNoteInput) {
     renderShopping();
     renderBudget();
     renderDashboardSummary();
+
+    renderHouse();
+    renderFamilyNotes();
+    renderVehicles();
+    renderChildren();
   }
+
 
 
   // ==========================================
