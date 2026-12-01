@@ -663,6 +663,208 @@
         </article>
       </section>
 
+<!-- MAISON -->
+<section class="page" id="page-house">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">PRENDRE SOIN DE NOTRE CHEZ-NOUS</p>
+      <h1>Maison</h1>
+      <p class="subheading">Équipements, entretien et travaux de la maison.</p>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <article class="stat-card">
+      <div class="stat-icon green">⌂</div>
+      <div><span>Équipements</span><strong id="houseEquipmentCount">0</strong><small>enregistrés</small></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-icon yellow">🔧</div>
+      <div><span>Interventions</span><strong id="houseMaintenanceCount">0</strong><small>à suivre</small></div>
+    </article>
+  </div>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">NOTRE LOGEMENT</p>
+        <h3>Les équipements</h3>
+        <p class="subheading">Chaudière, électroménager, installations…</p>
+      </div>
+    </div>
+    <form id="houseEquipmentForm" class="add-form">
+      <input id="houseEquipmentName" placeholder="Nom de l'équipement" required maxlength="100">
+      <input id="houseEquipmentDate" type="date" aria-label="Date d'achat">
+      <button class="primary-button" type="submit">＋ Ajouter</button>
+    </form>
+    <div id="houseEquipmentList" class="item-list"></div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">À NE PAS OUBLIER</p>
+        <h3>Entretien et réparations</h3>
+      </div>
+    </div>
+    <form id="houseMaintenanceForm" class="add-form">
+      <input id="houseMaintenanceTitle" placeholder="Ex. Entretien chaudière" required maxlength="120">
+      <input id="houseMaintenanceDate" type="date" aria-label="Date prévue">
+      <select id="houseMaintenanceType">
+        <option value="Entretien">Entretien</option>
+        <option value="Réparation">Réparation</option>
+        <option value="Travaux">Travaux</option>
+      </select>
+      <button class="primary-button" type="submit">＋ Ajouter</button>
+    </form>
+    <div id="houseMaintenanceList" class="item-list"></div>
+  </article>
+</section>
+
+<!-- BLOC-NOTES FAMILIAL -->
+<section class="page" id="page-notes">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">GARDER LES IDÉES</p>
+      <h1>Bloc-notes familial</h1>
+      <p class="subheading">Les petites notes et informations à partager.</p>
+    </div>
+  </div>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">NOTE RAPIDE</p>
+        <h3>Ajouter une note</h3>
+      </div>
+    </div>
+    <form id="familyNoteForm">
+      <input id="familyNoteTitle" type="text" placeholder="Titre de la note" required maxlength="100">
+      <textarea id="familyNoteContent" rows="4" placeholder="Écrire votre note…" required maxlength="2000"></textarea>
+      <select id="familyNoteCategory">
+        <option value="Général">Général</option>
+        <option value="Important">Important</option>
+        <option value="Idée">Idée</option>
+        <option value="À retenir">À retenir</option>
+      </select>
+      <button class="primary-button" type="submit">＋ Enregistrer la note</button>
+    </form>
+    <div id="familyNotesList" class="item-list"></div>
+  </article>
+</section>
+
+<!-- VÉHICULES -->
+<section class="page" id="page-vehicles">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">SUIVRE NOS VÉHICULES</p>
+      <h1>Véhicules</h1>
+      <p class="subheading">Informations, entretien et échéances.</p>
+    </div>
+  </div>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">NOS VÉHICULES</p>
+        <h3>Ajouter un véhicule</h3>
+      </div>
+    </div>
+    <form id="vehicleForm">
+      <input id="vehicleName" placeholder="Nom du véhicule" required maxlength="100">
+      <input id="vehiclePlate" placeholder="Immatriculation" maxlength="20">
+      <input id="vehicleMileage" type="number" min="0" placeholder="Kilométrage">
+      <button class="primary-button" type="submit">＋ Ajouter le véhicule</button>
+    </form>
+    <div id="vehiclesList" class="item-list"></div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">SUIVI AUTOMOBILE</p>
+        <h3>Entretiens et échéances</h3>
+      </div>
+    </div>
+    <form id="vehicleMaintenanceForm">
+      <select id="vehicleMaintenanceVehicle" required>
+        <option value="">Choisir un véhicule</option>
+      </select>
+      <input id="vehicleMaintenanceTitle" placeholder="Ex. Révision, assurance, contrôle technique" required maxlength="120">
+      <input id="vehicleMaintenanceDate" type="date" aria-label="Date de l'échéance">
+      <input id="vehicleMaintenanceMileage" type="number" min="0" placeholder="Kilométrage (facultatif)">
+      <button class="primary-button" type="submit">＋ Ajouter l'échéance</button>
+    </form>
+    <div id="vehicleMaintenanceList" class="item-list"></div>
+  </article>
+</section>
+
+<!-- ESPACE ENFANTS -->
+<section class="page" id="page-children">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">GRANDIR ET PARTICIPER</p>
+      <h1>Espace enfants</h1>
+      <p class="subheading">Les missions, les objectifs et les petites réussites d'Emma et Jade.</p>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <article class="stat-card">
+      <div class="stat-icon peach">👧</div>
+      <div><span>Emma</span><strong id="emmaPoints">0</strong><small>points gagnés</small></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-icon lavender">👧</div>
+      <div><span>Jade</span><strong id="jadePoints">0</strong><small>points gagnés</small></div>
+    </article>
+  </div>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">LES PETITES MISSIONS</p>
+        <h3>Ajouter une mission</h3>
+      </div>
+    </div>
+    <form id="childMissionForm">
+      <input id="childMissionTitle" placeholder="Ex. Ranger sa chambre" required maxlength="120">
+      <select id="childMissionPerson">
+        <option value="Emma">Emma</option>
+        <option value="Jade">Jade</option>
+        <option value="Les deux">Les deux</option>
+      </select>
+      <input id="childMissionPoints" type="number" min="1" max="100" value="1" aria-label="Nombre de points">
+      <input id="childMissionDate" type="date" aria-label="Date limite">
+      <button class="primary-button" type="submit">＋ Ajouter la mission</button>
+    </form>
+    <div id="childMissionsList" class="item-list"></div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">LES OBJECTIFS</p>
+        <h3>Nos petites récompenses</h3>
+      </div>
+    </div>
+    <p class="subheading">Un espace pour fixer des objectifs et célébrer les efforts.</p>
+    <form id="childGoalForm">
+      <input id="childGoalTitle" placeholder="Ex. Choisir une activité en famille" required maxlength="120">
+      <select id="childGoalPerson">
+        <option value="Emma">Emma</option>
+        <option value="Jade">Jade</option>
+        <option value="Les deux">Les deux</option>
+      </select>
+      <input id="childGoalPoints" type="number" min="1" max="1000" value="10" aria-label="Objectif en points">
+      <button class="primary-button" type="submit">＋ Ajouter l'objectif</button>
+    </form>
+    <div id="childGoalsList" class="item-list"></div>
+  </article>
+</section>
+
+<!-- BUDGET -->
+
       <!-- BUDGET -->
       <section class="page" id="page-budget">
         <div class="page-heading">
