@@ -516,14 +516,18 @@
   // ==========================================
 
   const pageLabels = {
-    home: "Accueil",
-    calendar: "Calendrier",
-    tasks: "Tâches",
-    shopping: "Courses",
-    budget: "Budget",
-    documents: "Documents",
-    family: "Famille & Vaïko"
-  };
+  home: "Accueil",
+  calendar: "Calendrier",
+  tasks: "Tâches",
+  shopping: "Courses",
+  house: "Maison",
+  notes: "Bloc-notes familial",
+  vehicles: "Véhicules",
+  children: "Espace enfants",
+  budget: "Budget",
+  documents: "Documents",
+  family: "Famille & Vaïko"
+};
 
   
   function showPage(name) {
@@ -545,7 +549,7 @@
     if (moreButton) {
       moreButton.classList.toggle(
         "active",
-        ["budget", "documents", "family"].includes(name)
+        ["shopping", "house", "notes", "vehicles", "children", "budget", "documents", "family"].includes(name)
       );
     }
 
