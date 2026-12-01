@@ -2515,3 +2515,45 @@ a,
 .family-profile-panel[hidden] {
   display: none !important;
 }
+
+/* RACCOURCIS FAMILIAUX COMPACTS */
+.quick-grid-mini {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 12px 0 22px;
+}
+
+.quick-grid-mini .quick-card {
+  min-height: 76px;
+  padding: 9px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  border-radius: 13px;
+  box-shadow: none;
+}
+
+.quick-grid-mini .quick-emoji {
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+.quick-grid-mini .quick-card strong {
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.quick-grid-mini .quick-card small,
+.quick-grid-mini .quick-arrow {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .quick-grid-mini {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
