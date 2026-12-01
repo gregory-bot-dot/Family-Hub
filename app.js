@@ -2859,22 +2859,97 @@ if (shoppingNoteInput && document.activeElement !== shoppingNoteInput) {
 
   
   
-  function renderAll() {
-    renderTasks();
-    renderEvents();
-    renderMonthlyCalendar();
-    renderWeeklyCalendar();
-    renderDailyPriorities();
-    renderPlanning();
-    renderShopping();
-    renderBudget();
-    renderDashboardSummary();
+  function renderDogProfile() {
+  const form = document.getElementById("dogProfileForm");
+  if (!form) return;
 
-    renderHouse();
-    renderFamilyNotes();
-    renderVehicles();
-    renderChildren();
+  const profile = data.dogProfile || {};
+
+  const fields = {
+    dogName: "name",
+    dogBreed: "breed",
+    dogSex: "sex",
+    dogBirthDate: "birthDate",
+    dogWeight: "weight",
+    dogVet: "vet",
+    dogVetPhone: "vetPhone",
+    dogFood: "food",
+    dogNotes: "notes"
+  };
+
+  Object.entries(fields).forEach(([elementId, property]) => {
+    const input = document.getElementById(elementId);
+    if (input && document.activeElement !== input) {
+      input.value = profile[property] || "";
+    }
+  });
+
+  const summary = form.closest(".dog-profile-panel")
+    ?.querySelector(".dog-profile-summary");
+
+  if (summary) {
+    const name = summary.querySelector("strong");
+    const details = summary.querySelector("p");
+
+    if (name) name.textContent = profile.name || "Vaïko";
+    if (details) {
+      details.textContent =
+        (profile.breed || "Race non renseignée") +
+        " · " + (profile.sex || "Sexe non renseigné");
+    }
   }
+}
+
+function initializeDogProfileForm() {
+  const form = document.getElementById("dogProfileForm");
+  if (!form || form.dataset.initialized === "true") return;
+
+  form.dataset.initialized = "true";
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+
+    data.dogProfile = {
+      name: document.getElementById("dogName").value.trim(),
+      breed: document.getElementById("dogBreed").value.trim(),
+      sex: document.getElementById("dogSex").value,
+      birthDate: document.getElementById("dogBirthDate").value,
+      weight: document.getElementById("dogWeight").value,
+      vet: document.getElementById("dogVet").value.trim(),
+      vetPhone: document.getElementById("dogVetPhone").value.trim(),
+      food: document.getElementById("dogFood").value.trim(),
+      notes: document.getElementById("dogNotes").value.trim()
+    };
+
+    save();
+
+    const message = document.getElementById("dogProfileMessage");
+    if (message) {
+      message.textContent = "La fiche de Vaïko a bien été enregistrée.";
+      message.className = "notice success";
+    }
+  });
+}
+
+function renderAll() {
+  initializeDogProfileForm();
+  renderDogProfile();
+
+  renderTasks();
+  renderEvents();
+  renderMonthlyCalendar();
+  renderWeeklyCalendar();
+  renderDailyPriorities();
+  renderPlanning();
+  renderShopping();
+  renderBudget();
+  renderDashboardSummary();
+
+  renderHouse();
+  renderFamilyNotes();
+  renderVehicles();
+  renderChildren();
+}
 
 
 
