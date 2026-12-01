@@ -57,6 +57,9 @@
       tasks: Array.isArray(result.tasks) ? result.tasks : [],
       events: Array.isArray(result.events) ? result.events : [],
       shopping: Array.isArray(result.shopping) ? result.shopping : [],
+      shoppingNote: typeof result.shoppingNote === "string"
+      ? result.shopping note
+    : "",
       expenses: Array.isArray(result.expenses) ? result.expenses : []
     };
   }
@@ -1820,7 +1823,21 @@ if (quickVoiceButton) {
     event.target.reset();
     save();
   });
+const shoppingNoteInput = document.getElementById("shoppingNote");
+const saveShoppingNoteButton = document.getElementById("saveShoppingNote");
+const shoppingNoteStatus = document.getElementById("shoppingNoteStatus");
 
+if (shoppingNoteInput && saveShoppingNoteButton) {
+  saveShoppingNoteButton.addEventListener("click", () => {
+    data.shoppingNote = shoppingNoteInput.value.trim();
+
+    save();
+
+    if (shoppingNoteStatus) {
+      shoppingNoteStatus.textContent = "Note enregistrée et partagée avec la famille.";
+    }
+  });
+}
   // ==========================================
   // BUDGET
   // ==========================================
@@ -2305,6 +2322,11 @@ function renderShopping() {
       </div>
     ` : ""}
   `;
+  const shoppingNoteInput = document.getElementById("shoppingNote");
+
+if (shoppingNoteInput && document.activeElement !== shoppingNoteInput) {
+  shoppingNoteInput.value = data.shoppingNote || "";
+}
 }
 
   // ==========================================
