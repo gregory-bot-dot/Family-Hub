@@ -2557,3 +2557,12 @@ a,
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* ICÔNES IMAGE FAMILY HUB */
+.quick-grid-mini .quick-image {
+  width: 43px;
+  height: 43px;
+  object-fit: contain;
+  display: block;
+  border-radius: 10px;
+}
