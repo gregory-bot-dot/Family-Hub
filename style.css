@@ -2566,3 +2566,32 @@ a,
   display: block;
   border-radius: 10px;
 }
+
+/* RACCOURCIS : ICÔNES SANS CADRE */
+.quick-grid-mini .quick-card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  min-height: 100px;
+  padding: 5px;
+  gap: 7px;
+}
+
+.quick-grid-mini .quick-card:hover,
+.quick-grid-mini .quick-card:active {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  transform: scale(1.04);
+}
+
+.quick-grid-mini .quick-image {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  border-radius: 0;
+}
+
+.quick-grid-mini .quick-card strong {
+  font-size: 11px;
+}
