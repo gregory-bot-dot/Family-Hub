@@ -2595,3 +2595,7 @@ a,
 .quick-grid-mini .quick-card strong {
   font-size: 11px;
 }
+/* FAMILY HUB : 3 ICÔNES PAR LIGNE */
+.quick-grid-mini {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
