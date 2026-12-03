@@ -29,3 +29,6 @@ Cette version est une maquette fonctionnelle locale. Les tâches, événements, 
 Ne pas y saisir de données sensibles ni y déposer de documents confidentiels. L'authentification Firebase, la base de données et les sauvegardes seront ajoutées dans une étape ultérieure, après configuration sécurisée du Worker Cloudflare et de Firebase.
 
 Repas2 reste indépendant et n'est pas modifié par FAMILY HUB.
+
+---
+Ce projet est géré par AI HUB.
