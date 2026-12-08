@@ -42,7 +42,79 @@ async function handleFamilyAssistant(request, env, corsHeaders) {
     });
   }
 
-  const familyContext = await familyResponse.json();
+
+const familyContext = await familyResponse.json();
+
+const todayParts = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Paris",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit"
+}).formatToParts(new Date());
+
+const today = todayParts.find(p => p.type === "year").value + "-" +
+  todayParts.find(p => p.type === "month").value + "-" +
+  todayParts.find(p => p.type === "day").value;
+
+const addDays = (date, days) => {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+const dayDiff = (start, target) =>
+  Math.round(
+    (new Date(target + "T00:00:00Z") -
+     new Date(start + "T00:00:00Z")) / 86400000
+  );
+
+const upcomingEvents = [];
+
+(familyContext.events || []).forEach(event => {
+  if (!event.date) return;
+
+  for (let i = 0; i <= 30; i++) {
+    const date = addDays(today, i);
+    if (date < event.date) continue;
+    if (event.recurrenceEnd && date > event.recurrenceEnd) continue;
+
+    const diff = dayDiff(event.date, date);
+    const recurrence = event.recurrence || "none";
+    let occurs = date === event.date;
+
+    if (recurrence === "daily") occurs = true;
+    if (recurrence === "weekly") occurs = diff % 7 === 0;
+    if (recurrence === "biweekly") occurs = diff % 14 === 0;
+    if (recurrence === "monthly") {
+      occurs = new Date(event.date + "T12:00:00Z").getUTCDate() ===
+        new Date(date + "T12:00:00Z").getUTCDate();
+    }
+
+    if (occurs) {
+      upcomingEvents.push({ ...event, occurrenceDate: date });
+    }
+  }
+});
+
+upcomingEvents.sort((a, b) =>
+  a.occurrenceDate.localeCompare(b.occurrenceDate) ||
+  (a.startTime || "").localeCompare(b.startTime || "")
+);
+
+familyContext.assistantView = {
+  today,
+  upcomingTasks: (familyContext.tasks || []).filter(
+    task => !task.done && (!task.date || task.date >= today)
+  ),
+  overdueTasks: (familyContext.tasks || []).filter(
+    task => !task.done && task.date && task.date < today
+  ),
+  upcomingEvents,
+  pendingShopping: (familyContext.shopping || []).filter(
+    item => !item.checked && !item.done
+  )
+};
+
 
   const aiResponse = await env.AI_HUB_PROXY.fetch(
     "https://ai-hub-proxy.pasquet-gregory.workers.dev/family-hub/assistant",
