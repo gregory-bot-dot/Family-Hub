@@ -607,7 +607,7 @@ function normalizeData(value) {
     if (moreButton) {
       moreButton.classList.toggle(
         "active",
-        ["shopping", "house", "notes", "vehicles", "children", "budget", "documents", "family"].includes(name)
+["shopping", "house", "notes", "vehicles", "children", "budget", "documents", "family", "assistant"].includes(name)
       );
     }
 
