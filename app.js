@@ -572,19 +572,20 @@ function normalizeData(value) {
   // NAVIGATION
   // ==========================================
 
-  const pageLabels = {
-  home: "Accueil",
-  calendar: "Calendrier",
-  tasks: "Tâches",
-  shopping: "Courses",
-  house: "Maison",
-  notes: "Bloc-notes familial",
-  vehicles: "Véhicules",
-  children: "Espace enfants",
-  budget: "Budget",
-  documents: "Documents",
-  family: "Famille & Vaïko"
-};
+    const pageLabels = {
+    home: "Accueil",
+    calendar: "Calendrier",
+    tasks: "Tâches",
+    shopping: "Courses",
+    house: "Maison",
+    notes: "Bloc-notes familial",
+    vehicles: "Véhicules",
+    children: "Espace enfants",
+    budget: "Budget",
+    documents: "Documents",
+    family: "Famille & Vaïko",
+    assistant: "Assistant familial"
+  };
 
   
   function showPage(name) {
