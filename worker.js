@@ -44,7 +44,7 @@ async function handleFamilyAssistant(request, env, corsHeaders) {
 
   const familyContext = await familyResponse.json();
 
-  const aiResponse = await fetch(
+  const aiResponse = await env.AI_HUB_PROXY.fetch(
     "https://ai-hub-proxy.pasquet-gregory.workers.dev/family-hub/assistant",
     {
       method: "POST",
