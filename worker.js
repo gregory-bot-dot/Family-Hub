@@ -75,7 +75,7 @@ export default {
 
     const corsHeaders = {
       "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-      "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, PUT, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Authorization, Content-Type",
       "Access-Control-Max-Age": "86400",
       "Vary": "Origin"
@@ -94,7 +94,11 @@ export default {
 
     const url = new URL(request.url);
 
-    if (url.pathname !== "/data") {
+if (url.pathname === "/assistant") {
+  return handleFamilyAssistant(request, env, corsHeaders);
+}
+
+if (url.pathname !== "/data") {
       return new Response("Route inconnue", {
         status: 404,
         headers: corsHeaders
