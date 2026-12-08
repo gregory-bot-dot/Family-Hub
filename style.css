@@ -2666,3 +2666,51 @@ a,
   font-size: 12px;
   color: #647568;
 }
+/* ASSISTANT FAMILIAL : AFFICHAGE MARKDOWN ET TABLEAUX */
+.assistant-message.assistant {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.assistant-message.assistant p {
+  margin: 6px 0;
+}
+
+.assistant-message.assistant h3,
+.assistant-message.assistant h4 {
+  margin: 14px 0 8px;
+  line-height: 1.35;
+}
+
+.assistant-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+
+.assistant-table-wrap table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: #ffffff;
+}
+
+.assistant-table-wrap th,
+.assistant-table-wrap td {
+  padding: 9px 10px;
+  border: 1px solid #e3ebe5;
+  text-align: left;
+  vertical-align: top;
+}
+
+.assistant-table-wrap th {
+  background: #edf4ee;
+  font-weight: 700;
+}
