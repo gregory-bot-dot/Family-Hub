@@ -7,7 +7,7 @@ const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
 const ALLOWED_ORIGIN = "https://gregory-bot-dot.github.io";
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
 
     const corsHeaders = {
