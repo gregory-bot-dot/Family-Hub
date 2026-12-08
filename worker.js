@@ -96,6 +96,30 @@ const upcomingEvents = [];
   }
 });
 
+const currentTimeParts = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "Europe/Paris",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23"
+}).formatToParts(new Date());
+
+const currentTime =
+  currentTimeParts.find(p => p.type === "hour").value + ":" +
+  currentTimeParts.find(p => p.type === "minute").value;
+
+for (let i = upcomingEvents.length - 1; i >= 0; i--) {
+  const event = upcomingEvents[i];
+
+  if (
+    event.occurrenceDate === today &&
+    !event.allDay &&
+    event.endTime &&
+    event.endTime <= currentTime
+  ) {
+    upcomingEvents.splice(i, 1);
+  }
+}
+
 upcomingEvents.sort((a, b) =>
   a.occurrenceDate.localeCompare(b.occurrenceDate) ||
   (a.startTime || "").localeCompare(b.startTime || "")
