@@ -2,3 +2,6 @@
 name = "family-hub-api"
 main = "worker.js"
 compatibility_date = "2026-12-08"
+[[services]]
+binding = "AI_HUB_PROXY"
+service = "ai-hub-proxy"
