@@ -6,6 +6,69 @@ const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
 
 const ALLOWED_ORIGIN = "https://gregory-bot-dot.github.io";
 
+async function handleFamilyAssistant(request, env, corsHeaders) {
+  if (request.method !== "POST") {
+    return new Response("Méthode non autorisée", {
+      status: 405,
+      headers: corsHeaders
+    });
+  }
+
+  const authorization = request.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ")) {
+    return new Response("Authentification requise", {
+      status: 401,
+      headers: corsHeaders
+    });
+  }
+
+  const token = authorization.slice(7).trim();
+  const body = await request.json();
+
+  if (!body.question || typeof body.question !== "string") {
+    return new Response("Question manquante", {
+      status: 400,
+      headers: corsHeaders
+    });
+  }
+
+  const firebaseUrl = `${FIREBASE_DB}/familyHub/${ADMIN_UID}/data.json?auth=${encodeURIComponent(token)}`;
+  const familyResponse = await fetch(firebaseUrl);
+
+  if (!familyResponse.ok) {
+    return new Response("Lecture des données familiales refusée", {
+      status: familyResponse.status,
+      headers: corsHeaders
+    });
+  }
+
+  const familyContext = await familyResponse.json();
+
+  const aiResponse = await fetch(
+    "https://ai-hub-proxy.pasquet-gregory.workers.dev/family-hub/assistant",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + env.FAMILY_HUB_SERVICE_TOKEN,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        question: body.question,
+        familyContext
+      })
+    }
+  );
+
+  return new Response(await aiResponse.text(), {
+    status: aiResponse.status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
