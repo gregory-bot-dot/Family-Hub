@@ -2966,6 +2966,92 @@ function initializeFamilyProfiles() {
     });
   });
 }
+function initializeFamilyAssistant() {
+  const form = document.getElementById("familyAssistantForm");
+  if (!form || form.dataset.initialized === "true") return;
+
+  form.dataset.initialized = "true";
+
+  const input = document.getElementById("familyAssistantInput");
+  const messages = document.getElementById("familyAssistantMessages");
+  const button = document.getElementById("familyAssistantSend");
+  const status = document.getElementById("familyAssistantStatus");
+  const history = [];
+
+  function addMessage(content, role) {
+    const message = document.createElement("div");
+    message.className = "assistant-message " + role;
+    message.textContent = content;
+    messages.appendChild(message);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const question = input.value.trim();
+    if (!question || !currentUser || button.disabled) return;
+
+    const previous = history.slice(-8).map(item =>
+      (item.role === "user" ? "Utilisateur : " : "Assistant : ") + item.content
+    ).join("\n");
+
+    const fullQuestion = previous
+      ? previous + "\nUtilisateur : " + question
+      : question;
+
+    addMessage(question, "user");
+    button.disabled = true;
+    status.textContent = "L'assistant réfléchit…";
+
+    try {
+      const token = await currentUser.getIdToken();
+
+      const response = await fetch(
+        "https://family-hub-api.pasquet-gregory.workers.dev/assistant",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ question: fullQuestion })
+        }
+      );
+
+      const raw = await response.text();
+      let result;
+
+      try {
+        result = JSON.parse(raw);
+      } catch {
+        result = { error: raw };
+      }
+
+      if (!response.ok) {
+        throw new Error(result.error || "Erreur de connexion à l'assistant.");
+      }
+
+      const answer = result.choices?.[0]?.message?.content
+        || result.error
+        || "Je n'ai pas reçu de réponse exploitable.";
+
+      addMessage(answer, "assistant");
+      history.push(
+        { role: "user", content: question },
+        { role: "assistant", content: answer }
+      );
+
+      input.value = "";
+      status.textContent = "Réponse reçue. Vos actions restent soumises à validation.";
+    } catch (error) {
+      addMessage("Je n'ai pas pu répondre : " + error.message, "assistant");
+      status.textContent = "Vérifiez votre connexion et réessayez.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 function renderAll() {
   initializeFamilyProfiles();
   initializeDogProfileForm();
