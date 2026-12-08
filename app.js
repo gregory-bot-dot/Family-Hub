@@ -2966,6 +2966,72 @@ function initializeFamilyProfiles() {
     });
   });
 }
+function renderAssistantMarkdown(content) {
+  const escapeHtml = text => String(text).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+
+  const inline = text => escapeHtml(text)
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`(.*?)`/g, "<code>$1</code>");
+
+  const lines = String(content).split("\n");
+  let html = "";
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i].trim();
+
+    if (!line) {
+      i++;
+      continue;
+    }
+
+    if (
+      line.startsWith("|") &&
+      i + 1 < lines.length &&
+      /^\|?[\s:|-]+\|?$/.test(lines[i + 1].trim())
+    ) {
+      const headers = line.split("|").slice(1, -1);
+      i += 2;
+
+      html += '<div class="assistant-table-wrap"><table><thead><tr>';
+      headers.forEach(cell => html += "<th>" + inline(cell.trim()) + "</th>");
+      html += "</tr></thead><tbody>";
+
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        const cells = lines[i].trim().split("|").slice(1, -1);
+        html += "<tr>";
+        cells.forEach(cell => html += "<td>" + inline(cell.trim()) + "</td>");
+        html += "</tr>";
+        i++;
+      }
+
+      html += "</tbody></table></div>";
+      continue;
+    }
+
+    if (line.startsWith("### ")) {
+      html += "<h4>" + inline(line.slice(4)) + "</h4>";
+    } else if (line.startsWith("## ")) {
+      html += "<h3>" + inline(line.slice(3)) + "</h3>";
+    } else if (line.startsWith("# ")) {
+      html += "<h3>" + inline(line.slice(2)) + "</h3>";
+    } else if (/^[-*]\s/.test(line)) {
+      html += "<p>• " + inline(line.slice(2)) + "</p>";
+    } else {
+      html += "<p>" + inline(line) + "</p>";
+    }
+
+    i++;
+  }
+
+  return html;
+}
 function initializeFamilyAssistant() {
   const form = document.getElementById("familyAssistantForm");
   if (!form || form.dataset.initialized === "true") return;
@@ -2979,12 +3045,18 @@ function initializeFamilyAssistant() {
   const history = [];
 
   function addMessage(content, role) {
-    const message = document.createElement("div");
-    message.className = "assistant-message " + role;
+  const message = document.createElement("div");
+  message.className = "assistant-message " + role;
+
+  if (role === "assistant") {
+    message.innerHTML = renderAssistantMarkdown(content);
+  } else {
     message.textContent = content;
-    messages.appendChild(message);
-    messages.scrollTop = messages.scrollHeight;
   }
+
+  messages.appendChild(message);
+  messages.scrollTop = messages.scrollHeight;
+}
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
