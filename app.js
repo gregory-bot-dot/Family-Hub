@@ -3053,6 +3053,7 @@ function initializeFamilyAssistant() {
   });
 }
 function renderAll() {
+  initializeFamilyAssistant();
   initializeFamilyProfiles();
   initializeDogProfileForm();
   renderDogProfile();
