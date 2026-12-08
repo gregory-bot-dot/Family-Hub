@@ -1179,17 +1179,52 @@
     </div>
   </div>
 
-  <article class="panel">
-    <h3>Bonjour ! Comment puis-je vous aider ?</h3>
-    <p class="subheading">
-      Je peux analyser votre calendrier, vos tâches,
-      vos courses et les informations de Family Hub.
+  <article class="panel assistant-panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">VOTRE ASSISTANT</p>
+      <h3>Discutons de l'organisation familiale</h3>
+    </div>
+    <span class="stat-icon green">✦</span>
+  </div>
+
+  <div
+    id="familyAssistantMessages"
+    class="assistant-messages"
+    aria-live="polite"
+  >
+    <div class="assistant-message">
+      Bonjour ! Je suis votre assistant familial.
+      Que souhaitez-vous organiser ou savoir aujourd'hui ?
+    </div>
+  </div>
+
+  <form id="familyAssistantForm" class="assistant-form">
+    <label for="familyAssistantInput">
+      Votre message
+    </label>
+
+    <textarea
+      id="familyAssistantInput"
+      rows="3"
+      maxlength="2000"
+      placeholder="Ex. Qu'avons-nous de prévu cette semaine ?"
+      required
+    ></textarea>
+
+    <button
+      type="submit"
+      class="primary-button"
+      id="familyAssistantSend"
+    >
+      Envoyer à l'assistant
+    </button>
+
+    <p id="familyAssistantStatus" class="notice">
+      Vos actions resteront soumises à votre validation.
     </p>
-    <p class="notice">
-      Je prépare des propositions. Vous gardez toujours
-      la décision finale avant toute action.
-    </p>
-  </article>
+  </form>
+</article>
 </section>
       <footer class="footer">
         FAMILY HUB <span>•</span> Un quotidien mieux organisé, ensemble.
