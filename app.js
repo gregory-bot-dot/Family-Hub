@@ -3237,11 +3237,31 @@ function initializePushNotifications() {
       );
 
       if (!response.ok) {
-        throw new Error(await response.text());
-      }
+  throw new Error(await response.text());
+}
 
-      status.textContent = "Notifications activées avec succès.";
-      button.textContent = "Notifications activées";
+// Enregistrer immédiatement les données familiales
+status.textContent = "Préparation du récapitulatif...";
+
+const snapshotResponse = await fetch(
+  "https://family-hub-api.pasquet-gregory.workers.dev/push/snapshot",
+  {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + token
+    }
+  }
+);
+
+if (!snapshotResponse.ok) {
+  throw new Error(
+    "Récapitulatif impossible : " + await snapshotResponse.text()
+  );
+}
+
+status.textContent =
+  "Notifications activées et récapitulatif familial enregistré.";
+button.textContent = "Notifications activées";
 
     } catch (error) {
       console.error("Notifications Family Hub :", error);
