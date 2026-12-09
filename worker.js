@@ -249,6 +249,11 @@ export default {
 
     const url = new URL(request.url);
 
+
+if (url.pathname === "/push/snapshot") {
+  return handlePushSnapshot(request, env, corsHeaders);
+}
+
 if (url.pathname === "/assistant") {
   return handleFamilyAssistant(request, env, corsHeaders);
 }
