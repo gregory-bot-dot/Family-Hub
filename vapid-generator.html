@@ -99,12 +99,16 @@
         publicBytes[0] = 4;
 
         const x = Uint8Array.from(
-          atob(jwk.x.replace(/-/g, "+").replace(/_/g, "/") + "=="),
+          atob(
+  jwk.x.replace(/-/g, "+").replace(/_/g, "/").padEnd(44, "=")
+)
           c => c.charCodeAt(0)
         );
 
         const y = Uint8Array.from(
-          atob(jwk.y.replace(/-/g, "+").replace(/_/g, "/") + "=="),
+          atob(
+  jwk.y.replace(/-/g, "+").replace(/_/g, "/").padEnd(44, "=")
+)
           c => c.charCodeAt(0)
         );
 
