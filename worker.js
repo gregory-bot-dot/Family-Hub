@@ -6,7 +6,472 @@ const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
 
 const ALLOWED_ORIGIN = "https://gregory-bot-dot.github.io";
 
+// ======================================================
+// NOTIFICATIONS PUSH QUOTIDIENNES
+// ======================================================
 
+function base64UrlToBytes(value) {
+  const base64 = value
+    .replace(/-/g, "+")
+    .replace(/_/g, "/")
+    .padEnd(Math.ceil(value.length / 4) * 4, "=");
+
+  return Uint8Array.from(
+    atob(base64),
+    char => char.charCodeAt(0)
+  );
+}
+
+function bytesToBase64Url(bytes) {
+  let binary = "";
+
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function joinBytes(...arrays) {
+  const length = arrays.reduce((sum, array) => sum + array.length, 0);
+  const result = new Uint8Array(length);
+
+  let offset = 0;
+
+  for (const array of arrays) {
+    result.set(array, offset);
+    offset += array.length;
+  }
+
+  return result;
+}
+
+async function hmacSha256(keyBytes, data) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    keyBytes,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+
+  return new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, data)
+  );
+}
+
+async function hkdfExpand(prk, info, length) {
+  const blocks = [];
+  let previous = new Uint8Array(0);
+  let counter = 1;
+  let outputLength = 0;
+
+  while (outputLength < length) {
+    previous = await hmacSha256(
+      prk,
+      joinBytes(
+        previous,
+        info,
+        new Uint8Array([counter])
+      )
+    );
+
+    blocks.push(previous);
+    outputLength += previous.length;
+    counter++;
+  }
+
+  return joinBytes(...blocks).slice(0, length);
+}
+
+async function createVapidToken(endpoint, env) {
+  if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) {
+    throw new Error("Clés VAPID manquantes dans Cloudflare.");
+  }
+
+  const publicBytes = base64UrlToBytes(env.VAPID_PUBLIC_KEY);
+
+  if (publicBytes.length !== 65) {
+    throw new Error("Clé publique VAPID invalide.");
+  }
+
+  const jwk = {
+    kty: "EC",
+    crv: "P-256",
+    x: bytesToBase64Url(publicBytes.slice(1, 33)),
+    y: bytesToBase64Url(publicBytes.slice(33, 65)),
+    d: env.VAPID_PRIVATE_KEY,
+    ext: true,
+    key_ops: ["sign"]
+  };
+
+  const privateKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"]
+  );
+
+  const audience = new URL(endpoint).origin;
+  const expiration = Math.floor(Date.now() / 1000) + 12 * 60 * 60;
+
+  const header = bytesToBase64Url(
+    new TextEncoder().encode(JSON.stringify({
+      typ: "JWT",
+      alg: "ES256"
+    }))
+  );
+
+  const payload = bytesToBase64Url(
+    new TextEncoder().encode(JSON.stringify({
+      aud: audience,
+      exp: expiration,
+      sub: "https://gregory-bot-dot.github.io/Family-Hub/"
+    }))
+  );
+
+  const unsignedToken = header + "." + payload;
+
+  const signature = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" },
+    privateKey,
+    new TextEncoder().encode(unsignedToken)
+  );
+
+  return unsignedToken + "." +
+    bytesToBase64Url(new Uint8Array(signature));
+}
+
+async function encryptPushPayload(subscription, payload) {
+  const userPublicBytes = base64UrlToBytes(
+    subscription.keys.p256dh
+  );
+
+  const authSecret = base64UrlToBytes(
+    subscription.keys.auth
+  );
+
+  const userPublicKey = await crypto.subtle.importKey(
+    "raw",
+    userPublicBytes,
+    { name: "ECDH", namedCurve: "P-256" },
+    false,
+    []
+  );
+
+  const serverKeys = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" },
+    true,
+    ["deriveBits"]
+  );
+
+  const serverPublicBytes = new Uint8Array(
+    await crypto.subtle.exportKey("raw", serverKeys.publicKey)
+  );
+
+  const sharedSecret = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: "ECDH", public: userPublicKey },
+      serverKeys.privateKey,
+      256
+    )
+  );
+
+  const authPrk = await hmacSha256(
+    authSecret,
+    sharedSecret
+  );
+
+  const keyInfo = joinBytes(
+    new TextEncoder().encode("WebPush: info\0"),
+    userPublicBytes,
+    serverPublicBytes
+  );
+
+  const inputKeyMaterial = await hkdfExpand(
+    authPrk,
+    keyInfo,
+    32
+  );
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+
+  const contentPrk = await hmacSha256(
+    salt,
+    inputKeyMaterial
+  );
+
+  const contentKey = await hkdfExpand(
+    contentPrk,
+    new TextEncoder().encode("Content-Encoding: aes128gcm\0"),
+    16
+  );
+
+  const nonce = await hkdfExpand(
+    contentPrk,
+    new TextEncoder().encode("Content-Encoding: nonce\0"),
+    12
+  );
+
+  const aesKey = await crypto.subtle.importKey(
+    "raw",
+    contentKey,
+    { name: "AES-GCM" },
+    false,
+    ["encrypt"]
+  );
+
+  const plainText = joinBytes(
+    new TextEncoder().encode(JSON.stringify(payload)),
+    new Uint8Array([2])
+  );
+
+  const encrypted = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv: nonce },
+      aesKey,
+      plainText
+    )
+  );
+
+  const recordHeader = new Uint8Array(21);
+  recordHeader.set(salt, 0);
+
+  new DataView(recordHeader.buffer).setUint32(
+    16,
+    4096,
+    false
+  );
+
+  recordHeader[20] = serverPublicBytes.length;
+
+  return joinBytes(
+    recordHeader,
+    serverPublicBytes,
+    encrypted
+  );
+}
+
+async function sendWebPush(subscription, payload, env) {
+  const endpoint = subscription.endpoint;
+
+  const token = await createVapidToken(endpoint, env);
+  const body = await encryptPushPayload(subscription, payload);
+
+  return fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Authorization": `vapid t=${token}, k=${env.VAPID_PUBLIC_KEY}`,
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream",
+      "TTL": "86400"
+    },
+    body
+  });
+}
+
+function getParisDate() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+
+  return parts.find(p => p.type === "year").value + "-" +
+    parts.find(p => p.type === "month").value + "-" +
+    parts.find(p => p.type === "day").value;
+}
+
+function formatFamilyDate(date) {
+  if (!date) return "";
+
+  const parts = date.split("-");
+
+  return parts.length === 3
+    ? `${parts[2]}/${parts[1]}/${parts[0]}`
+    : date;
+}
+
+function buildDailyFamilySummary(data, today) {
+  const tasks = (data.tasks || []).filter(task =>
+    !task.done &&
+    task.date &&
+    task.date <= today
+  );
+
+  const events = (data.events || []).filter(event => {
+    if (!event.date) return false;
+
+    if (event.date === today) return true;
+
+    if (event.date > today) return false;
+
+    const start = new Date(event.date + "T12:00:00Z");
+    const current = new Date(today + "T12:00:00Z");
+    const diff = Math.round(
+      (current - start) / 86400000
+    );
+
+    if (event.recurrence === "daily") return true;
+    if (event.recurrence === "weekly") return diff % 7 === 0;
+    if (event.recurrence === "biweekly") return diff % 14 === 0;
+
+    if (event.recurrence === "monthly") {
+      return start.getUTCDate() === current.getUTCDate();
+    }
+
+    return false;
+  });
+
+  const lines = [];
+
+  lines.push("Bonjour ! Voici le point familial du jour.");
+
+  if (events.length) {
+    lines.push("");
+    lines.push("📅 Événements :");
+
+    for (const event of events.slice(0, 5)) {
+      const time = event.allDay
+        ? "Toute la journée"
+        : (event.startTime || "");
+
+      lines.push(
+        `• ${event.title || "Événement"}` +
+        (time ? ` – ${time}` : "") +
+        (event.person ? ` (${event.person})` : "")
+      );
+    }
+  } else {
+    lines.push("");
+    lines.push("📅 Aucun événement prévu aujourd'hui.");
+  }
+
+  if (tasks.length) {
+    lines.push("");
+    lines.push("📋 Tâches à effectuer :");
+
+    for (const task of tasks.slice(0, 6)) {
+      const overdue = task.date < today ? " (en retard)" : "";
+
+      lines.push(
+        `• ${task.title || "Tâche"}` +
+        (task.person ? ` – ${task.person}` : "") +
+        overdue
+      );
+    }
+  } else {
+    lines.push("");
+    lines.push("📋 Aucune tâche urgente aujourd'hui.");
+  }
+
+  const pendingShopping = (data.shopping || []).filter(
+    item => !item.checked && !item.done
+  );
+
+  if (pendingShopping.length) {
+    lines.push("");
+    lines.push(
+      `🛒 ${pendingShopping.length} article(s) encore sur la liste de courses.`
+    );
+  }
+
+  return lines.join("\n").slice(0, 3500);
+}
+
+async function sendDailyFamilyNotifications(env) {
+  if (!env.PUSH_STORE) {
+    throw new Error("Le stockage PUSH_STORE est absent.");
+  }
+
+  const now = new Date();
+
+  const parisTime = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).format(now);
+
+  // Les deux déclencheurs UTC couvrent l'heure d'été et d'hiver.
+  if (parisTime !== "07:00") return;
+
+  const today = getParisDate();
+  const lockKey = `daily-notification:${today}`;
+
+  if (await env.PUSH_STORE.get(lockKey)) return;
+
+  const storedData = await env.PUSH_STORE.get("family-data");
+
+  if (!storedData) {
+    throw new Error("Aucune donnée familiale enregistrée.");
+  }
+
+  const familyData = JSON.parse(storedData);
+  const body = buildDailyFamilySummary(familyData, today);
+
+  const payload = {
+    title: "Family Hub – Le point familial",
+    body,
+    url: "https://gregory-bot-dot.github.io/Family-Hub/"
+  };
+
+  let cursor;
+  let sent = 0;
+
+  do {
+    const page = await env.PUSH_STORE.list({
+      prefix: "subscription:",
+      cursor
+    });
+
+    for (const item of page.keys) {
+      const rawSubscription = await env.PUSH_STORE.get(item.name);
+
+      if (!rawSubscription) continue;
+
+      const subscription = JSON.parse(rawSubscription);
+
+      try {
+        const response = await sendWebPush(
+          subscription,
+          payload,
+          env
+        );
+
+        if (response.status === 404 || response.status === 410) {
+          await env.PUSH_STORE.delete(item.name);
+          continue;
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            `Service push : erreur HTTP ${response.status}`
+          );
+        }
+
+        sent++;
+      } catch (error) {
+        console.error("Erreur d'envoi push :", error);
+      }
+    }
+
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+
+  if (sent > 0) {
+    await env.PUSH_STORE.put(lockKey, "sent", {
+      expirationTtl: 172800
+    });
+  }
+
+  console.log(`Notifications familiales envoyées : ${sent}`);
+}
 async function handlePushSubscribe(request, env, corsHeaders) {
   if (request.method !== "POST") {
     return new Response("Méthode non autorisée", {
