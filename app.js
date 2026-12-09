@@ -3144,6 +3144,7 @@ function initializeFamilyAssistant() {
 }
 function renderAll() {
   initializeFamilyAssistant();
+  initializePushNotifications();
   initializeFamilyProfiles();
   initializeDogProfileForm();
   renderDogProfile();
