@@ -139,7 +139,13 @@ familyContext.assistantView = {
   )
 };
 
+const historicalQuestion =
+  /\b(historique|passé|passée|auparavant|ancien|ancienne|déjà eu|l'année dernière|le mois dernier|la semaine dernière|avons-nous fait|a-t-on fait)\b/i
+    .test(body.question);
 
+const assistantContext = historicalQuestion
+  ? familyContext
+  : { assistantView: familyContext.assistantView };
   const aiResponse = await env.AI_HUB_PROXY.fetch(
     "https://ai-hub-proxy.pasquet-gregory.workers.dev/family-hub/assistant",
     {
