@@ -49,7 +49,8 @@
   };
 
   const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
-
+  const VAPID_PUBLIC_KEY =
+  "BEZ2Apz296TuYVJYwQ3Z_D8HnivG_GXLiFYZYchR2yiKH6z6w3zdbvJwtJ3vExVw8qPzqHweirf-Q8di0dIs36Y";
   let data = loadData();
   let auth = null;
   let database = null;
