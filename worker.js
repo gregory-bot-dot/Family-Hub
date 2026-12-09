@@ -7,6 +7,102 @@ const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
 const ALLOWED_ORIGIN = "https://gregory-bot-dot.github.io";
 
 
+async function handlePushSubscribe(request, env, corsHeaders) {
+  if (request.method !== "POST") {
+    return new Response("Méthode non autorisée", {
+      status: 405,
+      headers: corsHeaders
+    });
+  }
+
+  const authorization = request.headers.get("Authorization") || "";
+
+  if (!authorization.startsWith("Bearer ") || !env.PUSH_STORE) {
+    return new Response("Authentification ou configuration manquante", {
+      status: 401,
+      headers: corsHeaders
+    });
+  }
+
+  const token = authorization.slice(7).trim();
+
+  // Vérification de l'accès aux données Firebase
+  const firebaseUrl =
+    `${FIREBASE_DB}/familyHub/${ADMIN_UID}/data.json?auth=${encodeURIComponent(token)}`;
+
+  const authResponse = await fetch(firebaseUrl);
+
+  if (!authResponse.ok) {
+    return new Response("Accès Firebase refusé", {
+      status: 401,
+      headers: corsHeaders
+    });
+  }
+
+  let subscription;
+
+  try {
+    subscription = await request.json();
+  } catch {
+    return new Response("Abonnement invalide", {
+      status: 400,
+      headers: corsHeaders
+    });
+  }
+
+  if (
+    !subscription.endpoint ||
+    !subscription.keys?.p256dh ||
+    !subscription.keys?.auth
+  ) {
+    return new Response("Données d'abonnement incomplètes", {
+      status: 400,
+      headers: corsHeaders
+    });
+  }
+
+  let endpoint;
+
+  try {
+    endpoint = new URL(subscription.endpoint);
+  } catch {
+    return new Response("Adresse de notification invalide", {
+      status: 400,
+      headers: corsHeaders
+    });
+  }
+
+  if (endpoint.protocol !== "https:") {
+    return new Response("Adresse HTTPS obligatoire", {
+      status: 400,
+      headers: corsHeaders
+    });
+  }
+
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(subscription.endpoint)
+  );
+
+  const id = Array.from(new Uint8Array(hash))
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+
+  await env.PUSH_STORE.put(
+    `subscription:${id}`,
+    JSON.stringify(subscription)
+  );
+
+  return new Response(JSON.stringify({ success: true }), {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
 async function handlePushSnapshot(request, env, corsHeaders) {
   if (request.method !== "POST") {
     return new Response("Méthode non autorisée", {
