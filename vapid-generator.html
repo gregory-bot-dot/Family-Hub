@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family Hub – Générateur VAPID</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0b1222;
+      color: #eef2ff;
+      padding: 24px;
+      max-width: 650px;
+      margin: auto;
+    }
+    h1 { color: #a5b4fc; }
+    button {
+      background: #6366f1;
+      color: white;
+      border: 0;
+      border-radius: 9px;
+      padding: 13px 18px;
+      font-size: 16px;
+      margin: 8px 0;
+    }
+    textarea {
+      width: 100%;
+      min-height: 85px;
+      box-sizing: border-box;
+      background: #17233b;
+      color: #dbeafe;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 8px 0;
+      overflow-wrap: anywhere;
+    }
+    .warning { color: #fbbf24; }
+    .result { margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <h1>Family Hub – Clés VAPID</h1>
+  <p>Génération locale des clés pour les notifications push.</p>
+
+  <button id="generate">Générer les clés</button>
+
+  <div class="result">
+    <h3>Clé publique</h3>
+    <textarea id="publicKey" readonly></textarea>
+    <button data-copy="publicKey">Copier la clé publique</button>
+  </div>
+
+  <div class="result">
+    <h3>Clé privée</h3>
+    <textarea id="privateKey" readonly></textarea>
+    <button data-copy="privateKey">Copier la clé privée</button>
+  </div>
+
+  <p class="warning">
+    Attention : ne publie jamais la clé privée sur GitHub.
+    Elle devra être enregistrée dans les secrets Cloudflare.
+  </p>
+
+  <p id="status"></p>
+
+  <script>
+    function base64url(bytes) {
+      let binary = "";
+      bytes.forEach(byte => {
+        binary += String.fromCharCode(byte);
+      });
+
+      return btoa(binary)
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/g, "");
+    }
+
+    document.getElementById("generate").addEventListener("click", async () => {
+      const status = document.getElementById("status");
+
+      try {
+        status.textContent = "Génération en cours…";
+
+        const keys = await crypto.subtle.generateKey(
+          {
+            name: "ECDSA",
+            namedCurve: "P-256"
+          },
+          true,
+          ["sign", "verify"]
+        );
+
+        const jwk = await crypto.subtle.exportKey("jwk", keys.privateKey);
+
+        const publicBytes = new Uint8Array(65);
+        publicBytes[0] = 4;
+
+        const x = Uint8Array.from(
+          atob(jwk.x.replace(/-/g, "+").replace(/_/g, "/") + "=="),
+          c => c.charCodeAt(0)
+        );
+
+        const y = Uint8Array.from(
+          atob(jwk.y.replace(/-/g, "+").replace(/_/g, "/") + "=="),
+          c => c.charCodeAt(0)
+        );
+
+        publicBytes.set(x, 1);
+        publicBytes.set(y, 33);
+
+        document.getElementById("publicKey").value =
+          base64url(publicBytes);
+
+        document.getElementById("privateKey").value = jwk.d;
+
+        status.textContent =
+          "Clés générées. Conserve-les avant de quitter cette page.";
+      } catch (error) {
+        status.textContent = "Erreur : " + error.message;
+      }
+    });
+
+    document.querySelectorAll("[data-copy]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const field = document.getElementById(button.dataset.copy);
+
+        try {
+          await navigator.clipboard.writeText(field.value);
+          button.textContent = "Copié !";
+        } catch {
+          field.select();
+          document.execCommand("copy");
+          button.textContent = "Copié !";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
