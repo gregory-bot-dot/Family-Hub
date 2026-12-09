@@ -382,6 +382,23 @@ function normalizeData(value) {
     saveTimer = setTimeout(async () => {
       try {
         await userRef.set(data);
+
+// Mise à jour du récapitulatif destiné aux notifications
+try {
+  const token = await currentUser.getIdToken();
+
+  await fetch(
+    "https://family-hub-api.pasquet-gregory.workers.dev/push/snapshot",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + token
+      }
+    }
+  );
+} catch (pushError) {
+  console.error("Mise à jour du récapitulatif impossible :", pushError);
+}
       } catch (error) {
         console.error("Erreur d'enregistrement cloud :", error);
         setAuthMessage(
