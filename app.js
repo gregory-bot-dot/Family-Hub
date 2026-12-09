@@ -3164,7 +3164,92 @@ function renderAll() {
   renderChildren();
 }
 
+// ==========================================
+// NOTIFICATIONS FAMILIALES
+// ==========================================
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
+  const rawData = window.atob(base64);
+
+  return Uint8Array.from(
+    [...rawData].map(char => char.charCodeAt(0))
+  );
+}
+
+function initializePushNotifications() {
+  const button = document.getElementById("enablePushNotifications");
+  const status = document.getElementById("pushNotificationsStatus");
+
+  if (!button || !status) return;
+
+  button.addEventListener("click", async () => {
+    try {
+      if (!currentUser) {
+        throw new Error("Connectez-vous d'abord à Family Hub.");
+      }
+
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        throw new Error("Les notifications ne sont pas prises en charge ici.");
+      }
+
+      if (!window.isSecureContext) {
+        throw new Error("Une connexion HTTPS est nécessaire.");
+      }
+
+      button.disabled = true;
+      status.textContent = "Activation des notifications...";
+
+      const permission = await Notification.requestPermission();
+
+      if (permission !== "granted") {
+        throw new Error("Autorisation des notifications refusée.");
+      }
+
+      const registration = await navigator.serviceWorker.ready;
+
+      let subscription = await registration.pushManager.getSubscription();
+
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+
+      const token = await currentUser.getIdToken();
+
+      const response = await fetch(
+        "https://family-hub-api.pasquet-gregory.workers.dev/push/subscribe",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(subscription)
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      status.textContent = "Notifications activées avec succès.";
+      button.textContent = "Notifications activées";
+
+    } catch (error) {
+      console.error("Notifications Family Hub :", error);
+      status.textContent = error.message || "Impossible d'activer les notifications.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 
   // ==========================================
   // DÉMARRAGE
