@@ -3152,6 +3152,18 @@ function renderAll() {
   // DÉMARRAGE
   // ==========================================
 
+
+  // Enregistrement du service worker pour les notifications
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => {
+        console.log("Family Hub : service worker enregistré.");
+      })
+      .catch(error => {
+        console.error("Erreur service worker :", error);
+      });
+  }
+
   // L'authentification est initialisée avant le premier affichage.
   // Une erreur dans un module d'affichage ne bloque donc plus le formulaire.
   hideApplication();
