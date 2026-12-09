@@ -786,6 +786,14 @@ const assistantContext = historicalQuestion
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(
+      sendDailyFamilyNotifications(env).catch(error => {
+        console.error("Erreur notification quotidienne :", error);
+      })
+    );
+  },
+
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
 
