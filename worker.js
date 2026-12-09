@@ -156,7 +156,7 @@ const assistantContext = historicalQuestion
       },
       body: JSON.stringify({
         question: body.question,
-        familyContext
+        familyContext: assistantContext
       })
     }
   );
