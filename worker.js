@@ -349,7 +349,9 @@ export default {
 if (url.pathname === "/push/snapshot") {
   return handlePushSnapshot(request, env, corsHeaders);
 }
-
+if (url.pathname === "/push/subscribe") {
+  return handlePushSubscribe(request, env, corsHeaders);
+}
 if (url.pathname === "/assistant") {
   return handleFamilyAssistant(request, env, corsHeaders);
 }
