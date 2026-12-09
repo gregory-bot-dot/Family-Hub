@@ -6,6 +6,59 @@ const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
 
 const ALLOWED_ORIGIN = "https://gregory-bot-dot.github.io";
 
+
+async function handlePushSnapshot(request, env, corsHeaders) {
+  if (request.method !== "POST") {
+    return new Response("Méthode non autorisée", {
+      status: 405,
+      headers: corsHeaders
+    });
+  }
+
+  const authorization = request.headers.get("Authorization") || "";
+
+  if (!authorization.startsWith("Bearer ")) {
+    return new Response("Authentification requise", {
+      status: 401,
+      headers: corsHeaders
+    });
+  }
+
+  const token = authorization.slice(7).trim();
+
+  if (!token || !env.PUSH_STORE) {
+    return new Response("Configuration ou jeton manquant", {
+      status: 400,
+      headers: corsHeaders
+    });
+  }
+
+  const firebaseUrl =
+    `${FIREBASE_DB}/familyHub/${ADMIN_UID}/data.json?auth=${encodeURIComponent(token)}`;
+
+  const response = await fetch(firebaseUrl);
+
+  if (!response.ok) {
+    return new Response("Accès aux données familiales refusé", {
+      status: response.status,
+      headers: corsHeaders
+    });
+  }
+
+  const familyData = await response.text();
+
+  await env.PUSH_STORE.put("family-data", familyData);
+
+  return new Response(JSON.stringify({ success: true }), {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
 async function handleFamilyAssistant(request, env, corsHeaders) {
   if (request.method !== "POST") {
     return new Response("Méthode non autorisée", {
