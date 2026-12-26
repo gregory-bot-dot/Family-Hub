@@ -588,6 +588,10 @@ async function handlePushSnapshot(request, env, corsHeaders) {
   const token = authorization.slice(7).trim();
 
   if (!token || !env.PUSH_STORE) {
+    console.error("[PUSH_SNAPSHOT] configuration missing", {
+      tokenPresent: Boolean(token),
+      pushStorePresent: Boolean(env.PUSH_STORE)
+    });
     return new Response("Configuration ou jeton manquant", {
       status: 400,
       headers: corsHeaders
@@ -600,6 +604,10 @@ async function handlePushSnapshot(request, env, corsHeaders) {
   const response = await fetch(firebaseUrl);
 
   if (!response.ok) {
+    console.error("[PUSH_SNAPSHOT] Firebase read failed", {
+      status: response.status,
+      statusText: response.statusText
+    });
     return new Response("Accès aux données familiales refusé", {
       status: response.status,
       headers: corsHeaders
@@ -609,6 +617,7 @@ async function handlePushSnapshot(request, env, corsHeaders) {
   const familyData = await response.text();
 
   await env.PUSH_STORE.put("family-data", familyData);
+  console.info("[PUSH_SNAPSHOT] snapshot stored");
 
   return new Response(JSON.stringify({ success: true }), {
     status: 200,
