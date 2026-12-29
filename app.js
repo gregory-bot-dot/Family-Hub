@@ -261,8 +261,9 @@ function normalizeData(value) {
     if (logoutButton) {
       logoutButton.addEventListener("click", async () => {
         try {
-          if (syncReady && userRef && currentUser) {
+          if (saveTimer && syncReady && userRef && currentUser) {
             clearTimeout(saveTimer);
+            saveTimer = null;
             await userRef.set(data);
           }
           if ("serviceWorker" in navigator && currentUser) {
@@ -281,6 +282,10 @@ function normalizeData(value) {
           await auth.signOut();
           localStorage.removeItem(STORAGE_KEY);
           data = cloneDefault();
+          const pushButton = document.getElementById("enablePushNotifications");
+          const pushStatus = document.getElementById("pushNotificationsStatus");
+          if (pushButton) pushButton.textContent = "Activer les notifications";
+          if (pushStatus) pushStatus.textContent = "Notifications désactivées sur cet appareil.";
           renderAll();
         } catch (error) {
           setAuthMessage("Déconnexion ou sauvegarde impossible. Réessayez.", "error");
@@ -404,6 +409,7 @@ function normalizeData(value) {
     clearTimeout(saveTimer);
 
     saveTimer = setTimeout(async () => {
+      saveTimer = null;
       try {
         await userRef.set(data);
 
