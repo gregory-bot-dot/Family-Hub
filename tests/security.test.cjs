@@ -66,3 +66,16 @@ test("remote deletion is not resurrected by local edit",()=>{
 test("unrelated collections preserve remote changes",()=>{
   assert.deepEqual(merge({tasks:[],shopping:[]},{tasks:[{id:"a"}],shopping:[]},{tasks:[],shopping:[{id:"b"}]}),{tasks:[{id:"a"}],shopping:[{id:"b"}]});
 });
+
+test("pending changes survive reopening and merge with remote changes",()=>{
+  const base={tasks:[{id:"a",done:false}],shopping:[]};
+  const pending=JSON.parse(JSON.stringify({base,local:{tasks:[{id:"a",done:true}],shopping:[]}}));
+  assert.deepEqual(merge(pending.base,pending.local,{tasks:[{id:"a",done:false},{id:"b"}],shopping:[{id:"c"}]}),{tasks:[{id:"a",done:true},{id:"b"}],shopping:[{id:"c"}]});
+});
+test("dog profile independent fields survive",()=>{
+  assert.deepEqual(merge({dogProfile:{name:"Vaiko",weight:"10",food:"A"}},{dogProfile:{name:"Vaiko",weight:"11",food:"A"}},{dogProfile:{name:"Vaiko",weight:"10",food:"B"}}),{dogProfile:{name:"Vaiko",weight:"11",food:"B"}});
+});
+test("replaying a committed addition does not duplicate it",()=>{
+  const local={tasks:[{id:"a"}]};
+  assert.deepEqual(merge({tasks:[]},local,local),local);
+});
