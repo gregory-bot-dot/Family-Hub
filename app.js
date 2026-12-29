@@ -436,6 +436,40 @@ try {
     backupMessage.className = "notice" + (type ? " " + type : "");
   }
 
+  function requestBackupPassword(message) {
+    return new Promise(resolve => {
+      const dialog = document.createElement("dialog");
+      const form = document.createElement("form");
+      form.method = "dialog";
+      const label = document.createElement("label");
+      label.textContent = message;
+      const field = document.createElement("input");
+      field.type = "password";
+      field.autocomplete = "off";
+      field.required = true;
+      label.appendChild(field);
+      const ok = document.createElement("button");
+      ok.type = "submit";
+      ok.textContent = "Valider";
+      ok.value = "ok";
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.textContent = "Annuler";
+      cancel.addEventListener("click", () => dialog.close("cancel"));
+      form.append(label, ok, cancel);
+      dialog.append(form);
+      document.body.append(dialog);
+      dialog.addEventListener("close", () => {
+        const result = dialog.returnValue === "ok" ? field.value : null;
+        field.value = "";
+        dialog.remove();
+        resolve(result);
+      }, {once:true});
+      dialog.showModal();
+      field.focus();
+    });
+  }
+
   const backupEncode = bytes => btoa(Array.from(new Uint8Array(bytes), b => String.fromCharCode(b)).join(""));
   const backupDecode = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
   async function backupKey(password, salt) {
@@ -467,10 +501,10 @@ try {
           data: normalizeData(data)
         };
 
-        const password = window.prompt("Mot de passe de sauvegarde (12 caractères minimum). Annuler pour ne pas exporter.");
+        const password = await requestBackupPassword("Mot de passe de sauvegarde (12 caractères minimum)");
         if (password === null) return;
         if (password.length < 12) { setBackupMessage("Mot de passe trop court.", "error"); return; }
-        if (window.prompt("Confirmez le mot de passe de sauvegarde.") !== password) { setBackupMessage("Mots de passe différents.", "error"); return; }
+        if (await requestBackupPassword("Confirmez le mot de passe de sauvegarde.") !== password) { setBackupMessage("Mots de passe différents.", "error"); return; }
         const encrypted = await encryptBackup(backup, password);
         const blob = new Blob(
           [JSON.stringify(encrypted, null, 2)],
@@ -519,7 +553,7 @@ try {
         const content = await file.text();
         let backup = JSON.parse(content);
         if (backup?.format === "family-hub-encrypted-backup") {
-          const password = window.prompt("Mot de passe de la sauvegarde");
+          const password = await requestBackupPassword("Mot de passe de la sauvegarde");
           if (password === null) return;
           backup = await decryptBackup(backup, password);
         }
