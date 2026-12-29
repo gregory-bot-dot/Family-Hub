@@ -58,6 +58,11 @@
   let syncReady = false;
   let currentUser = null;
   let saveTimer = null;
+  let cloudBaseline = null;
+  let savingCloud = false;
+  const PENDING_KEY = STORAGE_KEY + "_pending";
+  let pendingCloud = false;
+  let latestRemote = null;
 
   
   function cloneDefault() {
@@ -292,10 +297,9 @@ function normalizeData(value) {
     if (logoutButton) {
       logoutButton.addEventListener("click", async () => {
         try {
-          if (saveTimer && syncReady && userRef && currentUser) {
-            clearTimeout(saveTimer);
-            saveTimer = null;
-            await userRef.set(data);
+          if (savingCloud || saveTimer || pendingCloud) {
+            setSyncStatus("Synchronisation en cours. Réessayez dans quelques instants.");
+            return;
           }
           if ("serviceWorker" in navigator && currentUser) {
             const registration = await navigator.serviceWorker.getRegistration();
@@ -312,6 +316,7 @@ function normalizeData(value) {
           }
           await auth.signOut();
           localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(PENDING_KEY);
           data = cloneDefault();
           const pushButton = document.getElementById("enablePushNotifications");
           const pushStatus = document.getElementById("pushNotificationsStatus");
@@ -350,10 +355,10 @@ function normalizeData(value) {
       }
 
       setAuthMessage("Connexion réussie.", "success");
-      showApplication();
       linkButton.hidden = user.providerData.some(p => p.providerId === "google.com");
 
       await startCloudSync(user);
+      if (currentUser === user && syncReady) showApplication();
     });
   }
 
@@ -394,24 +399,41 @@ function normalizeData(value) {
         localSave();
         renderAll();
       } else {
-        await userRef.set(data);
+        const initial = await userRef.transaction(remote => remote === null ? data : remote, undefined, false);
+        if (!initial.committed) throw new Error("Initialisation non confirmée");
+        data = normalizeData(initial.snapshot.val());
       }
 
       if (!currentUser || currentUser.uid !== user.uid) return;
 
+      cloudBaseline = JSON.parse(JSON.stringify(data));
+      const pending = readPending(user.uid);
+      if (pending) {
+        data = mergeFamilyChanges(pending.base, pending.local, data);
+        localSave();
+        renderAll();
+      }
       syncReady = true;
+      if (pending) save();
+      else setSyncStatus("Synchronisé");
 
       userRef.off("value");
 
       userRef.on("value", snapshot => {
         if (!currentUser || currentUser.uid !== user.uid) return;
         if (!snapshot.exists()) return;
+        if (savingCloud || saveTimer || pendingCloud) {
+          latestRemote = normalizeData(snapshot.val());
+          return;
+        }
 
         data = normalizeData(snapshot.val());
+        cloudBaseline = JSON.parse(JSON.stringify(data));
         localSave();
         renderAll();
       }, error => {
         console.error("Erreur de synchronisation :", error);
+        setSyncStatus("Synchronisation interrompue");
         setAuthMessage(
           "Synchronisation interrompue. Vérifiez les règles Firebase.",
           "error"
@@ -432,43 +454,118 @@ function normalizeData(value) {
     }
   }
 
+  function setSyncStatus(message) {
+    const status = document.getElementById("syncStatus");
+    if (status) status.textContent = message;
+  }
+
+  function mergeFamilyChanges(base, local, remote) {
+    const result = {...remote};
+    const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+    for (const key of Object.keys(local)) {
+      if (equal(base[key], local[key])) continue;
+      if (Array.isArray(base[key]) && Array.isArray(local[key]) &&
+          base[key].concat(local[key]).every(item => item && typeof item.id === "string")) {
+        const before = new Map(base[key].map(item => [item.id,item]));
+        const after = new Map(local[key].map(item => [item.id,item]));
+        const merged = new Map((Array.isArray(remote[key]) ? remote[key] : []).map(item => [item.id,item]));
+        for (const id of before.keys()) if (!after.has(id)) merged.delete(id);
+        for (const [id,item] of after) if (!equal(before.get(id),item)) {
+          const previous = before.get(id);
+          if (!previous) merged.set(id,item);
+          else if (merged.has(id)) {
+            const updated = {...merged.get(id)};
+            for (const field of Object.keys(item)) if (!equal(previous[field],item[field])) updated[field] = item[field];
+            merged.set(id,updated);
+          }
+        }
+        result[key] = [...merged.values()];
+      } else if (key === "dogProfile" && base[key] && local[key] && remote[key]) {
+        result[key] = {...remote[key]};
+        for (const field of Object.keys(local[key])) if (!equal(base[key][field],local[key][field])) result[key][field] = local[key][field];
+      } else result[key] = local[key];
+    }
+    return result;
+  }
+
+  function readPending(uid) {
+    try {
+      const entry = JSON.parse(localStorage.getItem(PENDING_KEY) || "null");
+      return entry && entry.uid === uid && entry.base && entry.local ? entry : null;
+    } catch { return null; }
+  }
+
+  function persistPending() {
+    pendingCloud = true;
+    try {
+      localStorage.setItem(PENDING_KEY, JSON.stringify({uid:currentUser.uid,base:cloudBaseline,local:data}));
+      return true;
+    } catch (error) { console.error(error); return false; }
+  }
+
   function save() {
     localSave();
     renderAll();
-
-    if (!syncReady || !userRef || !currentUser) return;
-
+    if (!syncReady || !userRef || !currentUser || !cloudBaseline) {
+      setSyncStatus("Synchronisation indisponible");
+      return;
+    }
+    const durable = persistPending();
+    setSyncStatus(durable ? "Enregistrement en attente…" : "Stockage local indisponible — gardez Family Hub ouvert");
     clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushCloud, 250);
+  }
 
-    saveTimer = setTimeout(async () => {
-      saveTimer = null;
+  async function flushCloud() {
+    saveTimer = null;
+    if (savingCloud || !syncReady || !userRef || !currentUser) return;
+    const ref = userRef, user = currentUser;
+    const base = cloudBaseline;
+    const local = JSON.parse(JSON.stringify(data));
+    savingCloud = true;
+    latestRemote = null;
+    try {
+      const result = await ref.transaction(remote => {
+        if (remote === null) return mergeFamilyChanges(base, local, cloneDefault());
+        return mergeFamilyChanges(base, local, normalizeData(remote));
+      }, undefined, false);
+      if (!result.committed) throw new Error("Transaction non confirmée");
+      if (currentUser !== user) return;
+      const committed = normalizeData(result.snapshot.val());
+      data = mergeFamilyChanges(local, data, committed);
+      cloudBaseline = JSON.parse(JSON.stringify(committed));
+      localSave();
+      renderAll();
+      if (JSON.stringify(data) === JSON.stringify(cloudBaseline)) {
+        localStorage.removeItem(PENDING_KEY);
+        pendingCloud = false;
+        setSyncStatus("Synchronisé");
+      } else {
+        persistPending();
+        setSyncStatus("Enregistrement en attente…");
+      }
       try {
-        await userRef.set(data);
-
-// Mise à jour du récapitulatif destiné aux notifications
-try {
-  const token = await currentUser.getIdToken();
-
-  await fetch(
-    "https://family-hub-api.pasquet-gregory.workers.dev/push/snapshot",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + token
+        const token = await user.getIdToken();
+        const response = await fetch("https://family-hub-api.pasquet-gregory.workers.dev/push/snapshot", {method:"POST",headers:{Authorization:"Bearer "+token}});
+        if (!response.ok) console.error("Récapitulatif non enregistré");
+      } catch (error) { console.error(error); }
+    } catch (error) {
+      console.error("Erreur d'enregistrement cloud :", error);
+      setSyncStatus("Enregistrement non confirmé — réessayez");
+    } finally {
+      savingCloud = false;
+      if (currentUser === user && !pendingCloud && latestRemote) {
+        data = latestRemote;
+        cloudBaseline = JSON.parse(JSON.stringify(data));
+        localSave();
+        renderAll();
+      }
+      latestRemote = null;
+      if (currentUser === user && pendingCloud) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(flushCloud, 5000);
       }
     }
-  );
-} catch (pushError) {
-  console.error("Mise à jour du récapitulatif impossible :", pushError);
-}
-      } catch (error) {
-        console.error("Erreur d'enregistrement cloud :", error);
-        setAuthMessage(
-          "La sauvegarde cloud a échoué. Vérifiez votre connexion.",
-          "error"
-        );
-      }
-    }, 250);
   }
 
   // ==========================================
@@ -631,7 +728,7 @@ try {
 
         const confirmed = window.confirm(
           "Attention : cette restauration va remplacer les données actuelles " +
-          "par celles du fichier sélectionné. " +
+          "par celles du fichier sélectionné, sous réserve des modifications concurrentes. " +
           "Télécharge une sauvegarde actuelle avant de continuer. " +
           "Souhaites-tu vraiment poursuivre ?"
         );
@@ -645,7 +742,7 @@ try {
         save();
 
         setBackupMessage(
-          "Sauvegarde restaurée. Les données sont enregistrées.",
+          "Sauvegarde chargée. Vérifiez que la synchronisation est confirmée.",
           "success"
         );
 
@@ -3331,7 +3428,7 @@ function initializePushNotifications() {
       }
 
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-        throw new Error("Les notifications ne sont pas prises en charge ici.");
+        throw new Error("Notifications indisponibles ici. Sur iPhone, ajoutez Family Hub à l’écran d’accueil depuis Safari, puis ouvrez son icône.");
       }
 
       if (!window.isSecureContext) {

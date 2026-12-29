@@ -46,3 +46,36 @@ test("push revocation rejects unauthorized users and deletes only the requested 
   assert.equal(deleted.length,1);
   assert.match(deleted[0],/^subscription:[a-f0-9]{64}$/);
 });
+
+const mergeContext = vm.createContext({});
+vm.runInContext(app.slice(app.indexOf("function mergeFamilyChanges("),app.indexOf("function save() {",app.indexOf("function mergeFamilyChanges("))),mergeContext);
+const merge = (base,local,remote)=>JSON.parse(JSON.stringify(mergeContext.mergeFamilyChanges(base,local,remote)));
+test("concurrent additions preserve both devices",()=>{
+  assert.deepEqual(merge({tasks:[]},{tasks:[{id:"a"}]},{tasks:[{id:"b"}]}),{tasks:[{id:"b"},{id:"a"}]});
+});
+test("independent fields of same task survive",()=>{
+  const base={tasks:[{id:"a",title:"old",done:false}]};
+  assert.deepEqual(merge(base,{tasks:[{id:"a",title:"old",done:true}]},{tasks:[{id:"a",title:"new",done:false}]}),{tasks:[{id:"a",title:"new",done:true}]});
+});
+test("deletion preserves unrelated remote additions",()=>{
+  assert.deepEqual(merge({tasks:[{id:"a"}]},{tasks:[]},{tasks:[{id:"a"},{id:"b"}]}),{tasks:[{id:"b"}]});
+});
+test("remote deletion is not resurrected by local edit",()=>{
+  assert.deepEqual(merge({tasks:[{id:"a",done:false}]},{tasks:[{id:"a",done:true}]},{tasks:[]}),{tasks:[]});
+});
+test("unrelated collections preserve remote changes",()=>{
+  assert.deepEqual(merge({tasks:[],shopping:[]},{tasks:[{id:"a"}],shopping:[]},{tasks:[],shopping:[{id:"b"}]}),{tasks:[{id:"a"}],shopping:[{id:"b"}]});
+});
+
+test("pending changes survive reopening and merge with remote changes",()=>{
+  const base={tasks:[{id:"a",done:false}],shopping:[]};
+  const pending=JSON.parse(JSON.stringify({base,local:{tasks:[{id:"a",done:true}],shopping:[]}}));
+  assert.deepEqual(merge(pending.base,pending.local,{tasks:[{id:"a",done:false},{id:"b"}],shopping:[{id:"c"}]}),{tasks:[{id:"a",done:true},{id:"b"}],shopping:[{id:"c"}]});
+});
+test("dog profile independent fields survive",()=>{
+  assert.deepEqual(merge({dogProfile:{name:"Vaiko",weight:"10",food:"A"}},{dogProfile:{name:"Vaiko",weight:"11",food:"A"}},{dogProfile:{name:"Vaiko",weight:"10",food:"B"}}),{dogProfile:{name:"Vaiko",weight:"11",food:"B"}});
+});
+test("replaying a committed addition does not duplicate it",()=>{
+  const local={tasks:[{id:"a"}]};
+  assert.deepEqual(merge({tasks:[]},local,local),local);
+});
