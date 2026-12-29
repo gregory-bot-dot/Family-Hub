@@ -4,7 +4,26 @@ const FIREBASE_DB =
 
 const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
 
+const FIREBASE_WEB_API_KEY = "AIzaSyD-lfTL1pI4rTr7Pa3CbKUTZHhEsmtW9A8";
 const ALLOWED_ORIGIN = "https://gregory-bot-dot.github.io";
+
+// Verify the Firebase identity independently of database access rules.
+async function isAuthorizedUser(token) {
+  if (!token) return false;
+  try {
+    const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY), {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({idToken: token})
+    });
+    if (!response.ok) return false;
+    const result = await response.json();
+    return result.users?.length === 1 && result.users[0].localId === ADMIN_UID && !result.users[0].disabled;
+  } catch {
+    return false;
+  }
+}
+
 
 // ======================================================
 // NOTIFICATIONS PUSH QUOTIDIENNES
@@ -490,6 +509,10 @@ async function handlePushSubscribe(request, env, corsHeaders) {
   }
 
   const token = authorization.slice(7).trim();
+    if (!(await isAuthorizedUser(token))) {
+      return new Response("Accès non autorisé", {status: 401, headers: corsHeaders});
+    }
+
 
   // Vérification de l'accès aux données Firebase
   const firebaseUrl =
@@ -586,6 +609,10 @@ async function handlePushSnapshot(request, env, corsHeaders) {
   }
 
   const token = authorization.slice(7).trim();
+    if (!(await isAuthorizedUser(token))) {
+      return new Response("Accès non autorisé", {status: 401, headers: corsHeaders});
+    }
+
 
   if (!token || !env.PUSH_STORE) {
     console.error("[PUSH_SNAPSHOT] configuration missing", {
@@ -653,6 +680,10 @@ async function handleFamilyAssistant(request, env, corsHeaders) {
   }
 
   const token = authorization.slice(7).trim();
+    if (!(await isAuthorizedUser(token))) {
+      return new Response("Accès non autorisé", {status: 401, headers: corsHeaders});
+    }
+
   const body = await request.json();
 
   if (!body.question || typeof body.question !== "string") {
@@ -872,6 +903,10 @@ if (url.pathname !== "/data") {
     }
 
     const token = authorization.slice(7).trim();
+    if (!(await isAuthorizedUser(token))) {
+      return new Response("Accès non autorisé", {status: 401, headers: corsHeaders});
+    }
+
 
     if (!token) {
       return new Response("Jeton manquant", {
