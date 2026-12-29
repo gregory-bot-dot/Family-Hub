@@ -261,8 +261,16 @@ function normalizeData(value) {
     if (logoutButton) {
       logoutButton.addEventListener("click", async () => {
         try {
+          if (syncReady && userRef && currentUser) {
+            clearTimeout(saveTimer);
+            await userRef.set(data);
+          }
           await auth.signOut();
+          localStorage.removeItem(STORAGE_KEY);
+          data = cloneDefault();
+          renderAll();
         } catch (error) {
+          setAuthMessage("Déconnexion ou sauvegarde impossible. Réessayez.", "error");
           console.error(error);
         }
       });
@@ -273,6 +281,8 @@ function normalizeData(value) {
       setLoginLoading(false);
 
       if (!user) {
+        clearTimeout(saveTimer);
+        if (userRef) userRef.off("value");
         userRef = null;
         syncReady = false;
         hideApplication();
