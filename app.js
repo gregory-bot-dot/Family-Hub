@@ -256,6 +256,37 @@ function normalizeData(value) {
       });
     }
 
+    const googleButton = document.getElementById("googleLogin");
+    const linkButton = document.getElementById("linkGoogle");
+    const googleProvider = () => {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({prompt: "select_account"});
+      return provider;
+    };
+    googleButton.addEventListener("click", async () => {
+      googleButton.disabled = true;
+      try {
+        await auth.signInWithPopup(googleProvider());
+      } catch (error) {
+        setAuthMessage(error.code === "auth/account-exists-with-different-credential"
+          ? "Connectez-vous une dernière fois avec votre mot de passe, puis associez Google."
+          : getAuthError(error), "error");
+      } finally { googleButton.disabled = false; }
+    });
+    linkButton.addEventListener("click", async () => {
+      const user = auth.currentUser;
+      if (!user || user.uid !== ADMIN_UID) return;
+      linkButton.disabled = true;
+      const status = document.getElementById("googleLinkStatus");
+      try {
+        await user.linkWithPopup(googleProvider());
+        status.textContent = "Compte Google associé. Vous pouvez désormais vous connecter avec Google.";
+        linkButton.hidden = true;
+      } catch (error) {
+        status.textContent = getAuthError(error);
+      } finally { linkButton.disabled = false; }
+    });
+
     const logoutButton = document.getElementById("logoutButton");
 
     if (logoutButton) {
@@ -320,6 +351,7 @@ function normalizeData(value) {
 
       setAuthMessage("Connexion réussie.", "success");
       showApplication();
+      linkButton.hidden = user.providerData.some(p => p.providerId === "google.com");
 
       await startCloudSync(user);
     });
