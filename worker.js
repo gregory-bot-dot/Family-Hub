@@ -275,13 +275,26 @@ async function encryptPushPayload(subscription, payload) {
   );
 }
 
+function isAllowedPushEndpoint(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname;
+    return url.protocol === "https:" && !url.username && !url.password && !url.port &&
+      (host === "fcm.googleapis.com" || host === "updates.push.services.mozilla.com" ||
+       host === "web.push.apple.com" || host.endsWith(".push.apple.com") ||
+       host === "wns.windows.com" || host.endsWith(".wns.windows.com"));
+  } catch { return false; }
+}
+
 async function sendWebPush(subscription, payload, env) {
   const endpoint = subscription.endpoint;
+  if (!isAllowedPushEndpoint(endpoint)) return new Response("Unsupported push endpoint", {status: 410});
 
   const token = await createVapidToken(endpoint, env);
   const body = await encryptPushPayload(subscription, payload);
 
   return fetch(endpoint, {
+    redirect: "error",
     method: "POST",
     headers: {
       "Authorization": `vapid t=${token}, k=${env.VAPID_PUBLIC_KEY}`,
@@ -560,8 +573,8 @@ async function handlePushSubscribe(request, env, corsHeaders) {
     });
   }
 
-  if (endpoint.protocol !== "https:") {
-    return new Response("Adresse HTTPS obligatoire", {
+  if (!isAllowedPushEndpoint(endpoint.href)) {
+    return new Response("Service de notification non autorisé", {
       status: 400,
       headers: corsHeaders
     });
