@@ -38,6 +38,8 @@
         de la famille sur vos appareils.
       </p>
 
+      <button class="primary-button" id="googleLogin" type="button">Se connecter avec Google</button>
+      <p class="auth-intro">Première association : utilisez votre connexion habituelle.</p>
       <form id="loginForm" class="auth-form">
         <label for="loginEmail">Adresse e-mail</label>
         <input id="loginEmail" type="email"
@@ -141,6 +143,8 @@
       </p>
     </div>
     <div class="welcome-date" id="welcomeDate"></div>
+  <button class="primary-button" id="linkGoogle" type="button" hidden>Associer mon compte Google</button>
+  <p id="googleLinkStatus" role="status"></p>
   </div>
 
 
@@ -1344,7 +1348,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261209-1"></script>
+<script src="app.js?v=20261229-google-1"></script>
 
 </body>
 </html>
