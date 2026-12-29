@@ -305,7 +305,7 @@ function buildDailyFamilySummary(data, today) {
   );
 
   const events = (data.events || []).filter(event => {
-    if (!event.date) return false;
+    if (!event.date || (event.recurrenceEnd && today > event.recurrenceEnd)) return false;
 
     if (event.date === today) return true;
 
@@ -614,9 +614,16 @@ async function handlePushSnapshot(request, env, corsHeaders) {
     });
   }
 
-  const familyData = await response.text();
-
-  await env.PUSH_STORE.put("family-data", familyData);
+  const familyData = await response.json();
+  if (!familyData || typeof familyData !== "object") {
+    return new Response("Données familiales invalides", { status: 422, headers: corsHeaders });
+  }
+  const snapshot = {
+    events: (Array.isArray(familyData.events) ? familyData.events : []).filter(Boolean).map(({date, recurrence, recurrenceEnd, title, allDay, startTime, person}) => ({date, recurrence, recurrenceEnd, title, allDay, startTime, person})),
+    tasks: (Array.isArray(familyData.tasks) ? familyData.tasks : []).filter(Boolean).map(({date, done, title, person}) => ({date, done, title, person})),
+    shopping: (Array.isArray(familyData.shopping) ? familyData.shopping : []).filter(Boolean).map(({checked, done}) => ({checked, done}))
+  };
+  await env.PUSH_STORE.put("family-data", JSON.stringify(snapshot));
   console.info("[PUSH_SNAPSHOT] snapshot stored");
 
   return new Response(JSON.stringify({ success: true }), {
@@ -767,7 +774,10 @@ const historicalQuestion =
     .test(body.question);
 
 const assistantContext = historicalQuestion
-  ? familyContext
+  ? { assistantView: familyContext.assistantView, history: {
+      events: (familyContext.events || []).map(({title, date, startTime, endTime, recurrence, recurrenceEnd}) => ({title, date, startTime, endTime, recurrence, recurrenceEnd})),
+      tasks: (familyContext.tasks || []).map(({title, date, done}) => ({title, date, done}))
+    } }
   : { assistantView: familyContext.assistantView };
   const aiResponse = await env.AI_HUB_PROXY.fetch(
     "https://ai-hub-proxy.pasquet-gregory.workers.dev/family-hub/assistant",
