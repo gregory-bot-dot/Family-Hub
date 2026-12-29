@@ -31,3 +31,18 @@ test("backup encryption roundtrip and incorrect password", async () => {
   assert.equal(JSON.stringify(await ctx.decryptBackup(encrypted,"test-password-123")),JSON.stringify(data));
   await assert.rejects(ctx.decryptBackup(encrypted,"incorrect-password"));
 });
+
+test("push revocation rejects unauthorized users and deletes only the requested subscription", async () => {
+  const start = worker.indexOf("async function handlePushUnsubscribe(");
+  const end = worker.indexOf("async function handlePushSnapshot(",start);
+  const deleted = [];
+  const ctx = vm.createContext({Response,TextEncoder,crypto:require("node:crypto").webcrypto,isAuthorizedUser:async token=>token==="valid"});
+  vm.runInContext(worker.slice(start,end),ctx);
+  const env = {PUSH_STORE:{delete:async key=>deleted.push(key)}};
+  const request = token=>new Request("https://example.test/push/unsubscribe",{method:"POST",headers:{Authorization:"Bearer "+token},body:JSON.stringify({endpoint:"https://web.push.apple.com/test"})});
+  assert.equal((await ctx.handlePushUnsubscribe(request("invalid"),env,{})).status,401);
+  assert.equal(deleted.length,0);
+  assert.equal((await ctx.handlePushUnsubscribe(request("valid"),env,{})).status,204);
+  assert.equal(deleted.length,1);
+  assert.match(deleted[0],/^subscription:[a-f0-9]{64}$/);
+});
