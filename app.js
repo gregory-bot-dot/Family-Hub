@@ -489,8 +489,18 @@ try {
       if (!file) return;
 
       try {
+        if (file.size > 10 * 1024 * 1024) throw new Error("Sauvegarde trop volumineuse.");
         const content = await file.text();
         const backup = JSON.parse(content);
+        if (!backup || backup.version !== 1 || !backup.data || typeof backup.data !== "object" || Array.isArray(backup.data)) {
+          throw new Error("Version de sauvegarde non prise en charge.");
+        }
+        for (const [key, value] of Object.entries(cloneDefault())) {
+          if (Array.isArray(value) && key in backup.data &&
+              (!Array.isArray(backup.data[key]) || backup.data[key].some(item => !item || typeof item !== "object" || Array.isArray(item)))) {
+            throw new Error("Collection invalide : " + key);
+          }
+        }
 
         if (
           backup.format !== "family-hub-backup" ||
