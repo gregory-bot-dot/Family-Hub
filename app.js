@@ -58,6 +58,8 @@
   let syncReady = false;
   let currentUser = null;
   let saveTimer = null;
+  let cloudBaseline = null;
+  let savingCloud = false;
 
   
   function cloneDefault() {
@@ -292,10 +294,9 @@ function normalizeData(value) {
     if (logoutButton) {
       logoutButton.addEventListener("click", async () => {
         try {
-          if (saveTimer && syncReady && userRef && currentUser) {
-            clearTimeout(saveTimer);
-            saveTimer = null;
-            await userRef.set(data);
+          if (savingCloud || saveTimer) {
+            setSyncStatus("Synchronisation en cours. Réessayez dans quelques instants.");
+            return;
           }
           if ("serviceWorker" in navigator && currentUser) {
             const registration = await navigator.serviceWorker.getRegistration();
@@ -399,15 +400,18 @@ function normalizeData(value) {
 
       if (!currentUser || currentUser.uid !== user.uid) return;
 
+      cloudBaseline = JSON.parse(JSON.stringify(data));
       syncReady = true;
+      setSyncStatus("Synchronisé");
 
       userRef.off("value");
 
       userRef.on("value", snapshot => {
         if (!currentUser || currentUser.uid !== user.uid) return;
-        if (!snapshot.exists()) return;
+        if (!snapshot.exists() || savingCloud || saveTimer) return;
 
         data = normalizeData(snapshot.val());
+        cloudBaseline = JSON.parse(JSON.stringify(data));
         localSave();
         renderAll();
       }, error => {
@@ -432,43 +436,84 @@ function normalizeData(value) {
     }
   }
 
+  function setSyncStatus(message) {
+    const status = document.getElementById("syncStatus");
+    if (status) status.textContent = message;
+  }
+
+  function mergeFamilyChanges(base, local, remote) {
+    const result = {...remote};
+    const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+    for (const key of Object.keys(local)) {
+      if (equal(base[key], local[key])) continue;
+      if (Array.isArray(base[key]) && Array.isArray(local[key]) &&
+          base[key].concat(local[key]).every(item => item && typeof item.id === "string")) {
+        const before = new Map(base[key].map(item => [item.id,item]));
+        const after = new Map(local[key].map(item => [item.id,item]));
+        const merged = new Map((Array.isArray(remote[key]) ? remote[key] : []).map(item => [item.id,item]));
+        for (const id of before.keys()) if (!after.has(id)) merged.delete(id);
+        for (const [id,item] of after) if (!equal(before.get(id),item)) {
+          const previous = before.get(id);
+          if (!previous) merged.set(id,item);
+          else if (merged.has(id)) {
+            const updated = {...merged.get(id)};
+            for (const field of Object.keys(item)) if (!equal(previous[field],item[field])) updated[field] = item[field];
+            merged.set(id,updated);
+          }
+        }
+        result[key] = [...merged.values()];
+      } else result[key] = local[key];
+    }
+    return result;
+  }
+
   function save() {
     localSave();
     renderAll();
-
-    if (!syncReady || !userRef || !currentUser) return;
-
+    if (!syncReady || !userRef || !currentUser || !cloudBaseline) {
+      setSyncStatus("Synchronisation indisponible");
+      return;
+    }
+    setSyncStatus("Enregistrement en attente…");
     clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushCloud, 250);
+  }
 
-    saveTimer = setTimeout(async () => {
-      saveTimer = null;
+  async function flushCloud() {
+    saveTimer = null;
+    if (savingCloud || !syncReady || !userRef || !currentUser) return;
+    const ref = userRef, user = currentUser;
+    const base = cloudBaseline;
+    const local = JSON.parse(JSON.stringify(data));
+    savingCloud = true;
+    try {
+      const result = await ref.transaction(remote => {
+        if (remote === null) return;
+        return mergeFamilyChanges(base, local, normalizeData(remote));
+      }, undefined, false);
+      if (!result.committed) throw new Error("Transaction non confirmée");
+      if (currentUser !== user) return;
+      const committed = normalizeData(result.snapshot.val());
+      data = mergeFamilyChanges(local, data, committed);
+      cloudBaseline = JSON.parse(JSON.stringify(committed));
+      localSave();
+      renderAll();
+      setSyncStatus("Synchronisé");
       try {
-        await userRef.set(data);
-
-// Mise à jour du récapitulatif destiné aux notifications
-try {
-  const token = await currentUser.getIdToken();
-
-  await fetch(
-    "https://family-hub-api.pasquet-gregory.workers.dev/push/snapshot",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + token
+        const token = await user.getIdToken();
+        const response = await fetch("https://family-hub-api.pasquet-gregory.workers.dev/push/snapshot", {method:"POST",headers:{Authorization:"Bearer "+token}});
+        if (!response.ok) console.error("Récapitulatif non enregistré");
+      } catch (error) { console.error(error); }
+    } catch (error) {
+      console.error("Erreur d'enregistrement cloud :", error);
+      setSyncStatus("Enregistrement non confirmé — réessayez");
+    } finally {
+      savingCloud = false;
+      if (currentUser === user && JSON.stringify(data) !== JSON.stringify(cloudBaseline)) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(flushCloud, 5000);
       }
     }
-  );
-} catch (pushError) {
-  console.error("Mise à jour du récapitulatif impossible :", pushError);
-}
-      } catch (error) {
-        console.error("Erreur d'enregistrement cloud :", error);
-        setAuthMessage(
-          "La sauvegarde cloud a échoué. Vérifiez votre connexion.",
-          "error"
-        );
-      }
-    }, 250);
   }
 
   // ==========================================
