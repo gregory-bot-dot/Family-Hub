@@ -604,6 +604,20 @@ async function handlePushSubscribe(request, env, corsHeaders) {
   });
 }
 
+async function handlePushUnsubscribe(request, env, corsHeaders) {
+  if (request.method !== "POST") return new Response("Méthode non autorisée", {status:405,headers:corsHeaders});
+  const auth = request.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ") || !(await isAuthorizedUser(auth.slice(7).trim()))) return new Response("Accès non autorisé",{status:401,headers:corsHeaders});
+  if (!env.PUSH_STORE) return new Response("Configuration manquante",{status:503,headers:corsHeaders});
+  let body;
+  try { body = await request.json(); } catch { return new Response("Requête invalide",{status:400,headers:corsHeaders}); }
+  if (typeof body?.endpoint !== "string" || body.endpoint.length > 4096) return new Response("Adresse invalide",{status:400,headers:corsHeaders});
+  const hash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(body.endpoint));
+  const id = Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,"0")).join("");
+  await env.PUSH_STORE.delete("subscription:"+id);
+  return new Response(null,{status:204,headers:corsHeaders});
+}
+
 async function handlePushSnapshot(request, env, corsHeaders) {
   if (request.method !== "POST") {
     return new Response("Méthode non autorisée", {
@@ -884,6 +898,9 @@ export default {
 
 if (url.pathname === "/push/snapshot") {
   return handlePushSnapshot(request, env, corsHeaders);
+}
+if (url.pathname === "/push/unsubscribe") {
+  return handlePushUnsubscribe(request, env, corsHeaders);
 }
 if (url.pathname === "/push/subscribe") {
   return handlePushSubscribe(request, env, corsHeaders);
