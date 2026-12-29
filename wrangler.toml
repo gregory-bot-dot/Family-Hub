@@ -9,3 +9,7 @@ crons = ["0 5 * * *", "0 6 * * *"]
 [[services]]
 binding = "AI_HUB_PROXY"
 service = "ai-hub-proxy"
+
+[[kv_namespaces]]
+binding = "PUSH_STORE"
+id = "6737ed6c8a3d4980bffd95b6d58322a8"
