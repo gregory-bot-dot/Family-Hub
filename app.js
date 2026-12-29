@@ -261,8 +261,34 @@ function normalizeData(value) {
     if (logoutButton) {
       logoutButton.addEventListener("click", async () => {
         try {
+          if (saveTimer && syncReady && userRef && currentUser) {
+            clearTimeout(saveTimer);
+            saveTimer = null;
+            await userRef.set(data);
+          }
+          if ("serviceWorker" in navigator && currentUser) {
+            const registration = await navigator.serviceWorker.getRegistration();
+            const subscription = await registration?.pushManager?.getSubscription();
+            if (subscription) {
+              const token = await currentUser.getIdToken();
+              const response = await fetch("https://family-hub-api.pasquet-gregory.workers.dev/push/unsubscribe", {
+                method:"POST", headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+                body:JSON.stringify({endpoint:subscription.endpoint})
+              });
+              if (!response.ok) throw new Error("Révocation des notifications impossible");
+              await subscription.unsubscribe();
+            }
+          }
           await auth.signOut();
+          localStorage.removeItem(STORAGE_KEY);
+          data = cloneDefault();
+          const pushButton = document.getElementById("enablePushNotifications");
+          const pushStatus = document.getElementById("pushNotificationsStatus");
+          if (pushButton) pushButton.textContent = "Activer les notifications";
+          if (pushStatus) pushStatus.textContent = "Notifications désactivées sur cet appareil.";
+          renderAll();
         } catch (error) {
+          setAuthMessage("Déconnexion ou sauvegarde impossible. Réessayez.", "error");
           console.error(error);
         }
       });
@@ -273,6 +299,8 @@ function normalizeData(value) {
       setLoginLoading(false);
 
       if (!user) {
+        clearTimeout(saveTimer);
+        if (userRef) userRef.off("value");
         userRef = null;
         syncReady = false;
         hideApplication();
@@ -381,6 +409,7 @@ function normalizeData(value) {
     clearTimeout(saveTimer);
 
     saveTimer = setTimeout(async () => {
+      saveTimer = null;
       try {
         await userRef.set(data);
 
@@ -426,8 +455,63 @@ try {
     backupMessage.className = "notice" + (type ? " " + type : "");
   }
 
+  function requestBackupPassword(message) {
+    return new Promise(resolve => {
+      const dialog = document.createElement("dialog");
+      const form = document.createElement("form");
+      form.method = "dialog";
+      const label = document.createElement("label");
+      label.textContent = message;
+      const field = document.createElement("input");
+      field.type = "password";
+      field.autocomplete = "off";
+      field.required = true;
+      label.appendChild(field);
+      const ok = document.createElement("button");
+      ok.type = "submit";
+      ok.textContent = "Valider";
+      ok.value = "ok";
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.textContent = "Annuler";
+      cancel.addEventListener("click", () => dialog.close("cancel"));
+      form.append(label, ok, cancel);
+      dialog.append(form);
+      document.body.append(dialog);
+      dialog.addEventListener("close", () => {
+        const result = dialog.returnValue === "ok" ? field.value : null;
+        field.value = "";
+        dialog.remove();
+        resolve(result);
+      }, {once:true});
+      dialog.showModal();
+      field.focus();
+    });
+  }
+
+  const backupEncode = bytes => btoa(Array.from(new Uint8Array(bytes), b => String.fromCharCode(b)).join(""));
+  const backupDecode = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+  async function backupKey(password, salt) {
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:600000, hash:"SHA-256"}, material, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+  }
+  async function encryptBackup(backup, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await backupKey(password, salt);
+    const ciphertext = await crypto.subtle.encrypt({name:"AES-GCM",iv}, key, new TextEncoder().encode(JSON.stringify(backup)));
+    return {format:"family-hub-encrypted-backup",version:1,salt:backupEncode(salt),iv:backupEncode(iv),ciphertext:backupEncode(ciphertext)};
+  }
+  async function decryptBackup(backup, password) {
+    if (backup.version !== 1) throw new Error("Version chiffrée inconnue");
+    const salt = backupDecode(backup.salt), iv = backupDecode(backup.iv);
+    if (salt.length !== 16 || iv.length !== 12) throw new Error("Sauvegarde chiffrée invalide");
+    const key = await backupKey(password,salt);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,backupDecode(backup.ciphertext))));
+  }
+
   if (exportBackupButton) {
-    exportBackupButton.addEventListener("click", () => {
+    exportBackupButton.addEventListener("click", async () => {
       try {
         const backup = {
           format: "family-hub-backup",
@@ -436,8 +520,13 @@ try {
           data: normalizeData(data)
         };
 
+        const password = await requestBackupPassword("Mot de passe de sauvegarde (12 caractères minimum)");
+        if (password === null) return;
+        if (password.length < 12) { setBackupMessage("Mot de passe trop court.", "error"); return; }
+        if (await requestBackupPassword("Confirmez le mot de passe de sauvegarde.") !== password) { setBackupMessage("Mots de passe différents.", "error"); return; }
+        const encrypted = await encryptBackup(backup, password);
         const blob = new Blob(
-          [JSON.stringify(backup, null, 2)],
+          [JSON.stringify(encrypted, null, 2)],
           { type: "application/json" }
         );
 
@@ -479,8 +568,23 @@ try {
       if (!file) return;
 
       try {
+        if (file.size > 10 * 1024 * 1024) throw new Error("Sauvegarde trop volumineuse.");
         const content = await file.text();
-        const backup = JSON.parse(content);
+        let backup = JSON.parse(content);
+        if (backup?.format === "family-hub-encrypted-backup") {
+          const password = await requestBackupPassword("Mot de passe de la sauvegarde");
+          if (password === null) return;
+          backup = await decryptBackup(backup, password);
+        }
+        if (!backup || backup.version !== 1 || !backup.data || typeof backup.data !== "object" || Array.isArray(backup.data)) {
+          throw new Error("Version de sauvegarde non prise en charge.");
+        }
+        for (const [key, value] of Object.entries(cloneDefault())) {
+          if (Array.isArray(value) && key in backup.data &&
+              (!Array.isArray(backup.data[key]) || backup.data[key].some(item => !item || typeof item !== "object" || Array.isArray(item)))) {
+            throw new Error("Collection invalide : " + key);
+          }
+        }
 
         if (
           backup.format !== "family-hub-backup" ||

@@ -4,7 +4,26 @@ const FIREBASE_DB =
 
 const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
 
+const FIREBASE_WEB_API_KEY = "AIzaSyD-lfTL1pI4rTr7Pa3CbKUTZHhEsmtW9A8";
 const ALLOWED_ORIGIN = "https://gregory-bot-dot.github.io";
+
+// Verify the Firebase identity independently of database access rules.
+async function isAuthorizedUser(token) {
+  if (!token) return false;
+  try {
+    const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY), {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({idToken: token})
+    });
+    if (!response.ok) return false;
+    const result = await response.json();
+    return result.users?.length === 1 && result.users[0].localId === ADMIN_UID && !result.users[0].disabled;
+  } catch {
+    return false;
+  }
+}
+
 
 // ======================================================
 // NOTIFICATIONS PUSH QUOTIDIENNES
@@ -256,13 +275,26 @@ async function encryptPushPayload(subscription, payload) {
   );
 }
 
+function isAllowedPushEndpoint(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname;
+    return url.protocol === "https:" && !url.username && !url.password && !url.port &&
+      (host === "fcm.googleapis.com" || host === "updates.push.services.mozilla.com" ||
+       host === "web.push.apple.com" || host.endsWith(".push.apple.com") ||
+       host === "wns.windows.com" || host.endsWith(".wns.windows.com"));
+  } catch { return false; }
+}
+
 async function sendWebPush(subscription, payload, env) {
   const endpoint = subscription.endpoint;
+  if (!isAllowedPushEndpoint(endpoint)) return new Response("Unsupported push endpoint", {status: 410});
 
   const token = await createVapidToken(endpoint, env);
   const body = await encryptPushPayload(subscription, payload);
 
   return fetch(endpoint, {
+    redirect: "error",
     method: "POST",
     headers: {
       "Authorization": `vapid t=${token}, k=${env.VAPID_PUBLIC_KEY}`,
@@ -305,7 +337,7 @@ function buildDailyFamilySummary(data, today) {
   );
 
   const events = (data.events || []).filter(event => {
-    if (!event.date) return false;
+    if (!event.date || (event.recurrenceEnd && today > event.recurrenceEnd)) return false;
 
     if (event.date === today) return true;
 
@@ -490,6 +522,10 @@ async function handlePushSubscribe(request, env, corsHeaders) {
   }
 
   const token = authorization.slice(7).trim();
+    if (!(await isAuthorizedUser(token))) {
+      return new Response("Accès non autorisé", {status: 401, headers: corsHeaders});
+    }
+
 
   // Vérification de l'accès aux données Firebase
   const firebaseUrl =
@@ -537,8 +573,8 @@ async function handlePushSubscribe(request, env, corsHeaders) {
     });
   }
 
-  if (endpoint.protocol !== "https:") {
-    return new Response("Adresse HTTPS obligatoire", {
+  if (!isAllowedPushEndpoint(endpoint.href)) {
+    return new Response("Service de notification non autorisé", {
       status: 400,
       headers: corsHeaders
     });
@@ -568,6 +604,20 @@ async function handlePushSubscribe(request, env, corsHeaders) {
   });
 }
 
+async function handlePushUnsubscribe(request, env, corsHeaders) {
+  if (request.method !== "POST") return new Response("Méthode non autorisée", {status:405,headers:corsHeaders});
+  const auth = request.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ") || !(await isAuthorizedUser(auth.slice(7).trim()))) return new Response("Accès non autorisé",{status:401,headers:corsHeaders});
+  if (!env.PUSH_STORE) return new Response("Configuration manquante",{status:503,headers:corsHeaders});
+  let body;
+  try { body = await request.json(); } catch { return new Response("Requête invalide",{status:400,headers:corsHeaders}); }
+  if (typeof body?.endpoint !== "string" || body.endpoint.length > 4096) return new Response("Adresse invalide",{status:400,headers:corsHeaders});
+  const hash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(body.endpoint));
+  const id = Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,"0")).join("");
+  await env.PUSH_STORE.delete("subscription:"+id);
+  return new Response(null,{status:204,headers:corsHeaders});
+}
+
 async function handlePushSnapshot(request, env, corsHeaders) {
   if (request.method !== "POST") {
     return new Response("Méthode non autorisée", {
@@ -586,6 +636,10 @@ async function handlePushSnapshot(request, env, corsHeaders) {
   }
 
   const token = authorization.slice(7).trim();
+    if (!(await isAuthorizedUser(token))) {
+      return new Response("Accès non autorisé", {status: 401, headers: corsHeaders});
+    }
+
 
   if (!token || !env.PUSH_STORE) {
     console.error("[PUSH_SNAPSHOT] configuration missing", {
@@ -614,9 +668,16 @@ async function handlePushSnapshot(request, env, corsHeaders) {
     });
   }
 
-  const familyData = await response.text();
-
-  await env.PUSH_STORE.put("family-data", familyData);
+  const familyData = await response.json();
+  if (!familyData || typeof familyData !== "object") {
+    return new Response("Données familiales invalides", { status: 422, headers: corsHeaders });
+  }
+  const snapshot = {
+    events: (Array.isArray(familyData.events) ? familyData.events : []).filter(Boolean).map(({date, recurrence, recurrenceEnd, title, allDay, startTime, person}) => ({date, recurrence, recurrenceEnd, title, allDay, startTime, person})),
+    tasks: (Array.isArray(familyData.tasks) ? familyData.tasks : []).filter(Boolean).map(({date, done, title, person}) => ({date, done, title, person})),
+    shopping: (Array.isArray(familyData.shopping) ? familyData.shopping : []).filter(Boolean).map(({checked, done}) => ({checked, done}))
+  };
+  await env.PUSH_STORE.put("family-data", JSON.stringify(snapshot));
   console.info("[PUSH_SNAPSHOT] snapshot stored");
 
   return new Response(JSON.stringify({ success: true }), {
@@ -646,6 +707,10 @@ async function handleFamilyAssistant(request, env, corsHeaders) {
   }
 
   const token = authorization.slice(7).trim();
+    if (!(await isAuthorizedUser(token))) {
+      return new Response("Accès non autorisé", {status: 401, headers: corsHeaders});
+    }
+
   const body = await request.json();
 
   if (!body.question || typeof body.question !== "string") {
@@ -767,7 +832,10 @@ const historicalQuestion =
     .test(body.question);
 
 const assistantContext = historicalQuestion
-  ? familyContext
+  ? { assistantView: familyContext.assistantView, history: {
+      events: (familyContext.events || []).map(({title, date, startTime, endTime, recurrence, recurrenceEnd}) => ({title, date, startTime, endTime, recurrence, recurrenceEnd})),
+      tasks: (familyContext.tasks || []).map(({title, date, done}) => ({title, date, done}))
+    } }
   : { assistantView: familyContext.assistantView };
   const aiResponse = await env.AI_HUB_PROXY.fetch(
     "https://ai-hub-proxy.pasquet-gregory.workers.dev/family-hub/assistant",
@@ -831,6 +899,9 @@ export default {
 if (url.pathname === "/push/snapshot") {
   return handlePushSnapshot(request, env, corsHeaders);
 }
+if (url.pathname === "/push/unsubscribe") {
+  return handlePushUnsubscribe(request, env, corsHeaders);
+}
 if (url.pathname === "/push/subscribe") {
   return handlePushSubscribe(request, env, corsHeaders);
 }
@@ -862,6 +933,10 @@ if (url.pathname !== "/data") {
     }
 
     const token = authorization.slice(7).trim();
+    if (!(await isAuthorizedUser(token))) {
+      return new Response("Accès non autorisé", {status: 401, headers: corsHeaders});
+    }
+
 
     if (!token) {
       return new Response("Jeton manquant", {
