@@ -265,6 +265,19 @@ function normalizeData(value) {
             clearTimeout(saveTimer);
             await userRef.set(data);
           }
+          if ("serviceWorker" in navigator && currentUser) {
+            const registration = await navigator.serviceWorker.getRegistration();
+            const subscription = await registration?.pushManager?.getSubscription();
+            if (subscription) {
+              const token = await currentUser.getIdToken();
+              const response = await fetch("https://family-hub-api.pasquet-gregory.workers.dev/push/unsubscribe", {
+                method:"POST", headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+                body:JSON.stringify({endpoint:subscription.endpoint})
+              });
+              if (!response.ok) throw new Error("Révocation des notifications impossible");
+              await subscription.unsubscribe();
+            }
+          }
           await auth.signOut();
           localStorage.removeItem(STORAGE_KEY);
           data = cloneDefault();
