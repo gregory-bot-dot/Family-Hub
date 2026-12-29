@@ -62,6 +62,7 @@
   let savingCloud = false;
   const PENDING_KEY = STORAGE_KEY + "_pending";
   let pendingCloud = false;
+  let latestRemote = null;
 
   
   function cloneDefault() {
@@ -398,7 +399,9 @@ function normalizeData(value) {
         localSave();
         renderAll();
       } else {
-        await userRef.set(data);
+        const initial = await userRef.transaction(remote => remote === null ? data : remote, undefined, false);
+        if (!initial.committed) throw new Error("Initialisation non confirmée");
+        data = normalizeData(initial.snapshot.val());
       }
 
       if (!currentUser || currentUser.uid !== user.uid) return;
@@ -418,7 +421,11 @@ function normalizeData(value) {
 
       userRef.on("value", snapshot => {
         if (!currentUser || currentUser.uid !== user.uid) return;
-        if (!snapshot.exists() || savingCloud || saveTimer || pendingCloud) return;
+        if (!snapshot.exists()) return;
+        if (savingCloud || saveTimer || pendingCloud) {
+          latestRemote = normalizeData(snapshot.val());
+          return;
+        }
 
         data = normalizeData(snapshot.val());
         cloudBaseline = JSON.parse(JSON.stringify(data));
@@ -516,6 +523,7 @@ function normalizeData(value) {
     const base = cloudBaseline;
     const local = JSON.parse(JSON.stringify(data));
     savingCloud = true;
+    latestRemote = null;
     try {
       const result = await ref.transaction(remote => {
         if (remote === null) return mergeFamilyChanges(base, local, cloneDefault());
@@ -523,9 +531,7 @@ function normalizeData(value) {
       }, undefined, false);
       if (!result.committed) throw new Error("Transaction non confirmée");
       if (currentUser !== user) return;
-      const latest = await ref.once("value");
-      if (currentUser !== user) return;
-      const committed = normalizeData(latest.val());
+      const committed = normalizeData(result.snapshot.val());
       data = mergeFamilyChanges(local, data, committed);
       cloudBaseline = JSON.parse(JSON.stringify(committed));
       localSave();
@@ -548,6 +554,13 @@ function normalizeData(value) {
       setSyncStatus("Enregistrement non confirmé — réessayez");
     } finally {
       savingCloud = false;
+      if (currentUser === user && !pendingCloud && latestRemote) {
+        data = latestRemote;
+        cloudBaseline = JSON.parse(JSON.stringify(data));
+        localSave();
+        renderAll();
+      }
+      latestRemote = null;
       if (currentUser === user && pendingCloud) {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(flushCloud, 5000);
