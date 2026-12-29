@@ -3331,7 +3331,7 @@ function initializePushNotifications() {
       }
 
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-        throw new Error("Les notifications ne sont pas prises en charge ici.");
+        throw new Error("Notifications indisponibles ici. Sur iPhone, ajoutez Family Hub à l’écran d’accueil depuis Safari, puis ouvrez son icône.");
       }
 
       if (!window.isSecureContext) {
