@@ -436,8 +436,29 @@ try {
     backupMessage.className = "notice" + (type ? " " + type : "");
   }
 
+  const backupEncode = bytes => btoa(Array.from(new Uint8Array(bytes), b => String.fromCharCode(b)).join(""));
+  const backupDecode = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+  async function backupKey(password, salt) {
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:600000, hash:"SHA-256"}, material, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+  }
+  async function encryptBackup(backup, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await backupKey(password, salt);
+    const ciphertext = await crypto.subtle.encrypt({name:"AES-GCM",iv}, key, new TextEncoder().encode(JSON.stringify(backup)));
+    return {format:"family-hub-encrypted-backup",version:1,salt:backupEncode(salt),iv:backupEncode(iv),ciphertext:backupEncode(ciphertext)};
+  }
+  async function decryptBackup(backup, password) {
+    if (backup.version !== 1) throw new Error("Version chiffrée inconnue");
+    const salt = backupDecode(backup.salt), iv = backupDecode(backup.iv);
+    if (salt.length !== 16 || iv.length !== 12) throw new Error("Sauvegarde chiffrée invalide");
+    const key = await backupKey(password,salt);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,backupDecode(backup.ciphertext))));
+  }
+
   if (exportBackupButton) {
-    exportBackupButton.addEventListener("click", () => {
+    exportBackupButton.addEventListener("click", async () => {
       try {
         const backup = {
           format: "family-hub-backup",
@@ -446,8 +467,13 @@ try {
           data: normalizeData(data)
         };
 
+        const password = window.prompt("Mot de passe de sauvegarde (12 caractères minimum). Annuler pour ne pas exporter.");
+        if (password === null) return;
+        if (password.length < 12) { setBackupMessage("Mot de passe trop court.", "error"); return; }
+        if (window.prompt("Confirmez le mot de passe de sauvegarde.") !== password) { setBackupMessage("Mots de passe différents.", "error"); return; }
+        const encrypted = await encryptBackup(backup, password);
         const blob = new Blob(
-          [JSON.stringify(backup, null, 2)],
+          [JSON.stringify(encrypted, null, 2)],
           { type: "application/json" }
         );
 
@@ -491,7 +517,12 @@ try {
       try {
         if (file.size > 10 * 1024 * 1024) throw new Error("Sauvegarde trop volumineuse.");
         const content = await file.text();
-        const backup = JSON.parse(content);
+        let backup = JSON.parse(content);
+        if (backup?.format === "family-hub-encrypted-backup") {
+          const password = window.prompt("Mot de passe de la sauvegarde");
+          if (password === null) return;
+          backup = await decryptBackup(backup, password);
+        }
         if (!backup || backup.version !== 1 || !backup.data || typeof backup.data !== "object" || Array.isArray(backup.data)) {
           throw new Error("Version de sauvegarde non prise en charge.");
         }
