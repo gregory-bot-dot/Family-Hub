@@ -354,10 +354,10 @@ function normalizeData(value) {
       }
 
       setAuthMessage("Connexion réussie.", "success");
-      showApplication();
       linkButton.hidden = user.providerData.some(p => p.providerId === "google.com");
 
       await startCloudSync(user);
+      if (currentUser === user && syncReady) showApplication();
     });
   }
 
@@ -426,6 +426,7 @@ function normalizeData(value) {
         renderAll();
       }, error => {
         console.error("Erreur de synchronisation :", error);
+        setSyncStatus("Synchronisation interrompue");
         setAuthMessage(
           "Synchronisation interrompue. Vérifiez les règles Firebase.",
           "error"
@@ -472,6 +473,9 @@ function normalizeData(value) {
           }
         }
         result[key] = [...merged.values()];
+      } else if (key === "dogProfile" && base[key] && local[key] && remote[key]) {
+        result[key] = {...remote[key]};
+        for (const field of Object.keys(local[key])) if (!equal(base[key][field],local[key][field])) result[key][field] = local[key][field];
       } else result[key] = local[key];
     }
     return result;
@@ -519,7 +523,9 @@ function normalizeData(value) {
       }, undefined, false);
       if (!result.committed) throw new Error("Transaction non confirmée");
       if (currentUser !== user) return;
-      const committed = normalizeData(result.snapshot.val());
+      const latest = await ref.once("value");
+      if (currentUser !== user) return;
+      const committed = normalizeData(latest.val());
       data = mergeFamilyChanges(local, data, committed);
       cloudBaseline = JSON.parse(JSON.stringify(committed));
       localSave();
@@ -709,7 +715,7 @@ function normalizeData(value) {
 
         const confirmed = window.confirm(
           "Attention : cette restauration va remplacer les données actuelles " +
-          "par celles du fichier sélectionné. " +
+          "par celles du fichier sélectionné, sous réserve des modifications concurrentes. " +
           "Télécharge une sauvegarde actuelle avant de continuer. " +
           "Souhaites-tu vraiment poursuivre ?"
         );
@@ -723,7 +729,7 @@ function normalizeData(value) {
         save();
 
         setBackupMessage(
-          "Sauvegarde restaurée. Les données sont enregistrées.",
+          "Sauvegarde chargée. Vérifiez que la synchronisation est confirmée.",
           "success"
         );
 
