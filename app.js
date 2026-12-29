@@ -60,6 +60,8 @@
   let saveTimer = null;
   let cloudBaseline = null;
   let savingCloud = false;
+  const PENDING_KEY = STORAGE_KEY + "_pending";
+  let pendingCloud = false;
 
   
   function cloneDefault() {
@@ -294,7 +296,7 @@ function normalizeData(value) {
     if (logoutButton) {
       logoutButton.addEventListener("click", async () => {
         try {
-          if (savingCloud || saveTimer) {
+          if (savingCloud || saveTimer || pendingCloud) {
             setSyncStatus("Synchronisation en cours. Réessayez dans quelques instants.");
             return;
           }
@@ -313,6 +315,7 @@ function normalizeData(value) {
           }
           await auth.signOut();
           localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(PENDING_KEY);
           data = cloneDefault();
           const pushButton = document.getElementById("enablePushNotifications");
           const pushStatus = document.getElementById("pushNotificationsStatus");
@@ -401,14 +404,21 @@ function normalizeData(value) {
       if (!currentUser || currentUser.uid !== user.uid) return;
 
       cloudBaseline = JSON.parse(JSON.stringify(data));
+      const pending = readPending(user.uid);
+      if (pending) {
+        data = mergeFamilyChanges(pending.base, pending.local, data);
+        localSave();
+        renderAll();
+      }
       syncReady = true;
-      setSyncStatus("Synchronisé");
+      if (pending) save();
+      else setSyncStatus("Synchronisé");
 
       userRef.off("value");
 
       userRef.on("value", snapshot => {
         if (!currentUser || currentUser.uid !== user.uid) return;
-        if (!snapshot.exists() || savingCloud || saveTimer) return;
+        if (!snapshot.exists() || savingCloud || saveTimer || pendingCloud) return;
 
         data = normalizeData(snapshot.val());
         cloudBaseline = JSON.parse(JSON.stringify(data));
@@ -467,6 +477,21 @@ function normalizeData(value) {
     return result;
   }
 
+  function readPending(uid) {
+    try {
+      const entry = JSON.parse(localStorage.getItem(PENDING_KEY) || "null");
+      return entry && entry.uid === uid && entry.base && entry.local ? entry : null;
+    } catch { return null; }
+  }
+
+  function persistPending() {
+    pendingCloud = true;
+    try {
+      localStorage.setItem(PENDING_KEY, JSON.stringify({uid:currentUser.uid,base:cloudBaseline,local:data}));
+      return true;
+    } catch (error) { console.error(error); return false; }
+  }
+
   function save() {
     localSave();
     renderAll();
@@ -474,7 +499,8 @@ function normalizeData(value) {
       setSyncStatus("Synchronisation indisponible");
       return;
     }
-    setSyncStatus("Enregistrement en attente…");
+    const durable = persistPending();
+    setSyncStatus(durable ? "Enregistrement en attente…" : "Stockage local indisponible — gardez Family Hub ouvert");
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flushCloud, 250);
   }
@@ -488,7 +514,7 @@ function normalizeData(value) {
     savingCloud = true;
     try {
       const result = await ref.transaction(remote => {
-        if (remote === null) return;
+        if (remote === null) return mergeFamilyChanges(base, local, cloneDefault());
         return mergeFamilyChanges(base, local, normalizeData(remote));
       }, undefined, false);
       if (!result.committed) throw new Error("Transaction non confirmée");
@@ -498,7 +524,14 @@ function normalizeData(value) {
       cloudBaseline = JSON.parse(JSON.stringify(committed));
       localSave();
       renderAll();
-      setSyncStatus("Synchronisé");
+      if (JSON.stringify(data) === JSON.stringify(cloudBaseline)) {
+        localStorage.removeItem(PENDING_KEY);
+        pendingCloud = false;
+        setSyncStatus("Synchronisé");
+      } else {
+        persistPending();
+        setSyncStatus("Enregistrement en attente…");
+      }
       try {
         const token = await user.getIdToken();
         const response = await fetch("https://family-hub-api.pasquet-gregory.workers.dev/push/snapshot", {method:"POST",headers:{Authorization:"Bearer "+token}});
@@ -509,7 +542,7 @@ function normalizeData(value) {
       setSyncStatus("Enregistrement non confirmé — réessayez");
     } finally {
       savingCloud = false;
-      if (currentUser === user && JSON.stringify(data) !== JSON.stringify(cloudBaseline)) {
+      if (currentUser === user && pendingCloud) {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(flushCloud, 5000);
       }
