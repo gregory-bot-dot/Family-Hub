@@ -2714,3 +2714,60 @@ a,
   background: #edf4ee;
   font-weight: 700;
 }
+
+/* Écran familial — disposition compatible Safari iOS 12 */
+.fs-launch{margin:0 0 20px;min-height:44px}
+.family-screen[hidden],.fs-form[hidden]{display:none!important}
+.family-screen{min-height:100vh;background:#eef2eb;padding:24px;color:#25342e;font-family:"DM Sans",Arial,sans-serif}
+body.family-screen-active .app-shell > :not(.family-screen),
+body.family-screen-active .mobile-bottom-nav,
+body.family-screen-active .mobile-more-menu,
+body.family-screen-active .mobile-overlay,
+body.family-screen-active .event-detail-overlay{display:none!important}
+.fs-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.fs-clock{font:800 66px/1 Manrope,Arial,sans-serif;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+.fs-date{font-size:19px;color:#466251;margin-top:8px;text-transform:capitalize}
+.fs-header-right{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.fs-header-right strong{font:800 21px Manrope,Arial,sans-serif}
+.fs-status{font-size:13px;color:#52675a;margin:5px 0 10px}
+.fs-exit,.fs-add{border:1px solid #d3ded3;border-radius:10px;background:white;color:#365944;font-weight:700;min-height:44px;padding:8px 12px}
+.fs-columns{display:flex;align-items:flex-start;margin:0 -7px}
+.fs-card{flex:1 1 0;min-width:0;margin:0 7px;background:white;border-radius:19px;padding:17px;border:1px solid #e0e7dc;box-shadow:0 8px 25px rgba(27,56,39,.06)}
+.fs-agenda{flex:1.2 1 0}
+.fs-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.fs-card-head h2{font:800 23px/1.2 Manrope,Arial,sans-serif;margin:0}
+.fs-card-head h2 span{display:inline-block;font:700 13px Arial;color:#52705e;margin-left:3px}
+.fs-add{background:#e8f0e7;border:0;white-space:nowrap;margin-left:6px}
+.fs-list{max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.fs-day{font-size:13px;font-weight:700;text-transform:capitalize;color:#607969;margin:14px 0 5px}
+.fs-day:first-child{margin-top:0}
+.fs-row{padding:11px 0;border-bottom:1px solid #edf0ea;display:flex;align-items:center;min-height:53px}
+.fs-row:last-child{border-bottom:0}
+.fs-row strong{display:block;font-size:17px;line-height:1.24;word-wrap:break-word}
+.fs-row small{display:block;color:#697b70;font-size:13px;margin-top:4px;line-height:1.25}
+.fs-row-body{min-width:0;flex:1}
+.fs-time{font-size:14px;font-weight:700;color:#41654e;min-width:61px;margin-right:8px}
+.fs-check{min-width:44px;width:44px;height:44px;margin-right:9px;border:2px solid #bfd0c2;border-radius:12px;background:white;color:white;font-size:22px;font-weight:700}
+.fs-row.fs-done .fs-check{background:#527a5d;border-color:#527a5d}
+.fs-row.fs-done .fs-row-body{opacity:.68}
+.fs-row.fs-done strong{text-decoration:line-through}
+.fs-empty{font-size:15px;color:#687b6e;line-height:1.5;margin:12px 0}
+.fs-form{background:#f3f6f1;padding:12px;border-radius:12px;margin:0 0 14px}
+.fs-form label{display:block;font-size:13px;font-weight:700;margin:5px 0}
+.fs-form input,.fs-form select{display:block;width:100%;min-width:0;min-height:40px;padding:7px;border:1px solid #d2dfd1;border-radius:8px;background:white;font-size:16px;margin-bottom:8px;color:#25342e}
+.fs-form button{width:100%;min-height:44px;border:0;border-radius:8px;background:#41674f;color:#fff;font-size:15px;font-weight:700}
+.family-screen button:disabled{opacity:.5;cursor:default}
+.fs-feedback{font-size:14px;color:#536d5b;min-height:20px;margin:15px 0 0}
+@media(max-width:850px) and (orientation:portrait){
+  .family-screen{padding:16px}
+  .fs-columns{display:block;margin:0}
+  .fs-card{margin:0 0 14px}
+  .fs-list{max-height:none}
+}
+@media(max-width:600px){
+  .family-screen{padding:13px}
+  .fs-clock{font-size:49px;letter-spacing:-1px}
+  .fs-date{font-size:14px}
+  .fs-header-right strong{font-size:17px}
+  .fs-exit{font-size:12px}
+}
