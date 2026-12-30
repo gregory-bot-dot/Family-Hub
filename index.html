@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230-screen-8">
+  <link rel="stylesheet" href="style.css?v=20261230-screen-9">
 </head>
 <body>
 
@@ -90,7 +90,7 @@
       <section id="fsSettingsPanel" class="fs-voice-panel fs-settings-panel" hidden>
         <div class="fs-card-head"><h2>Personnaliser</h2><button id="fsSettingsClose" type="button" class="fs-exit">Terminé</button></div>
         <div class="fs-settings-grid"><div><label for="fsTheme">Apparence</label><select id="fsTheme"><option value="light">Claire</option><option value="dark">Sombre</option><option value="auto">Automatique</option></select></div><div><label for="fsTextSize">Taille du texte</label><select id="fsTextSize"><option value="normal">Standard</option><option value="large">Grande</option></select></div></div>
-        <div class="fs-module-options"><label><input id="fsShowWeather" type="checkbox" checked> Météo</label><label><input id="fsShowChildren" type="checkbox" checked> Missions des enfants</label><label><input id="fsShowNote" type="checkbox" checked> Mot de la famille</label></div>
+        <div class="fs-module-options"><label><input id="fsShowWeather" type="checkbox" checked> Météo</label><label><input id="fsShowChildren" type="checkbox" checked> Missions des enfants</label><label><input id="fsShowNote" type="checkbox" checked> Mot de la famille</label><label><input id="fsShowReminders" type="checkbox" checked> Rappels</label></div>
         <button type="button" class="fs-exit" id="fsResetPrefs">Réinitialiser</button>
       </section>
       <section id="fsVoicePanel" class="fs-voice-panel" hidden>
@@ -129,6 +129,7 @@
           <div id="fsTasks" class="fs-list"></div>
         </section>
       </div>
+      <section id="fsReminderCard" class="fs-card fs-reminders"><div class="fs-card-head"><h2>À anticiper</h2></div><div id="fsReminders" class="family-reminder-list"></div></section>
       <div class="fs-columns fs-secondary-columns" id="fsSecondaryModules">
         <section class="fs-card fs-child fs-emma" id="fsEmmaCard">
           <div class="fs-card-head"><div class="fs-child-heading"><span class="fs-avatar fs-av-emma fs-avatar-small" data-fs-avatar-key="emma" aria-hidden="true"><span>👧</span></span><h2>Emma</h2></div><span class="fs-points" id="fsEmmaPoints">—</span></div>
@@ -283,6 +284,8 @@
       Chaque petit pas compte.
     </div>
   </section>
+
+  <section class="panel home-reminder-panel"><div class="panel-heading"><h2>À anticiper</h2><button class="text-button" type="button" id="homeReminderAssistant" disabled>Préparer avec l’assistant</button></div><div id="homeReminders" class="family-reminder-list"></div></section>
 
   <!-- PLANNING DE LA JOURNÉE -->
   <section class="daily-planner panel" aria-label="Planning familial">
@@ -1474,7 +1477,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261230-screen-8"></script>
+<script src="app.js?v=20261230-screen-9"></script>
 
 </body>
 </html>
