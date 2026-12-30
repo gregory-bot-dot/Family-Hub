@@ -13,6 +13,7 @@
   
   const defaultData = {
   tasks: [],
+    routines: {},
   events: [],
   shopping: [],
   shoppingNote: "",
@@ -67,6 +68,7 @@
   function cloneDefault() {
   return {
     tasks: [],
+    routines: {},
     events: [],
     shopping: [],
     shoppingNote: "",
@@ -115,6 +117,7 @@ function normalizeData(value) {
     ...defaults,
     ...result,
     tasks: Array.isArray(result.tasks) ? result.tasks : [],
+    routines: result.routines && typeof result.routines === "object" && !Array.isArray(result.routines) ? result.routines : {},
     events: Array.isArray(result.events) ? result.events : [],
     shopping: Array.isArray(result.shopping) ? result.shopping : [],
     shoppingNote: typeof result.shoppingNote === "string"
@@ -846,7 +849,189 @@ try {
   // TÂCHES
   // ==========================================
 
-  document.getElementById("taskForm").addEventListener("submit", event => {
+
+  // Routines : un modèle par habitude, un état par date. Aucune occurrence dupliquée.
+  let routineBusy = false;
+  const routineLabels = {daily:"Tous les jours",weekdays:"Lundi à vendredi",weekly:"Chaque semaine",biweekly:"Toutes les deux semaines",monthly:"Chaque mois"};
+
+  function routineDateValid(date) {
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const value = new Date(date + "T12:00:00");
+    return Number.isFinite(value.getTime()) && localDateISO(value) === date;
+  }
+
+  function routineOccursOn(item, dateISO) {
+    if (!item || item.paused || !routineDateValid(item.startDate) || !routineDateValid(dateISO) || dateISO < item.startDate) return false;
+    const diff = getDayDifference(item.startDate,dateISO);
+    const day = new Date(dateISO+"T12:00:00");
+    if (item.frequency === "daily") return true;
+    if (item.frequency === "weekdays") return day.getDay() >= 1 && day.getDay() <= 5;
+    if (item.frequency === "weekly") return diff % 7 === 0;
+    if (item.frequency === "biweekly") return diff % 14 === 0;
+    if (item.frequency === "monthly") {
+      const start = new Date(item.startDate+"T12:00:00");
+      const last = new Date(day.getFullYear(),day.getMonth()+1,0,12).getDate();
+      return day.getDate() === Math.min(start.getDate(),last);
+    }
+    return false;
+  }
+
+  function routineCompleted(item,dateISO) {
+    return !!(item.completed && item.completed[dateISO] === true);
+  }
+
+  function routineItems() {
+    const source = data.routines;
+    if (!source || typeof source !== "object" || Array.isArray(source)) return [];
+    return Object.keys(source).filter(key => /^[A-Za-z0-9_-]+$/.test(key) && source[key] && typeof source[key] === "object")
+      .map(key => Object.assign({},source[key],{id:key}));
+  }
+
+  function routineOccurrences(dateISO) {
+    return routineItems().filter(item => routineOccursOn(item,dateISO)).map(item => ({
+      id:item.id, title:item.title,person:item.person || "Famille",priority:item.priority || "normal",
+      date:dateISO,done:routineCompleted(item,dateISO),routine:true,frequency:item.frequency,createdAt:item.createdAt||0
+    }));
+  }
+
+  function pendingWithRoutines(dateISO) {
+    return data.tasks.filter(item => item && !item.done).concat(routineOccurrences(dateISO).filter(item => !item.done));
+  }
+
+  function routineNext(item, today) {
+    if (item.paused || !routineDateValid(item.startDate)) return "";
+    const start = today > item.startDate ? today : item.startDate;
+    const d = new Date(start+"T12:00:00");
+    for (let n=0;n<370;n++) {
+      const iso = localDateISO(d);
+      if (routineOccursOn(item,iso) && !routineCompleted(item,iso)) return iso;
+      d.setDate(d.getDate()+1);
+    }
+    return "";
+  }
+
+  function routineButtonsDisabled() {
+    return routineBusy || fsBusy || !syncReady || !currentUser || currentUser.uid !== ADMIN_UID || !userRef;
+  }
+
+  function routineStatus(message) {
+    const status = document.getElementById("routineFormStatus");
+    if (status) status.textContent = message;
+    if (fsActive && fs("fsFeedback")) fs("fsFeedback").textContent = message;
+  }
+
+  async function routineChange(id, change, success) {
+    if (!/^[A-Za-z0-9_-]+$/.test(id) || routineButtonsDisabled()) {
+      routineStatus("Attendez la synchronisation avant de modifier une routine.");
+      return false;
+    }
+    routineBusy = true;
+    const ref = userRef, uid = currentUser.uid;
+    routineStatus("Enregistrement de la routine…");
+    renderRoutineList();
+    renderFamilyScreen();
+    try {
+      // Si une tâche ordinaire attend sa sauvegarde, terminer cette écriture d'abord.
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        await ref.set(data);
+      }
+      if (!currentUser || currentUser.uid !== uid || userRef !== ref) throw new Error("Session interrompue.");
+      const result = await ref.child("routines").child(id).transaction(current => change(current),undefined,false);
+      if (!result.committed) throw new Error("Action non confirmée.");
+      if (!currentUser || currentUser.uid !== uid || userRef !== ref) return false;
+      const updated = result.snapshot.val();
+      if (!data.routines || typeof data.routines !== "object" || Array.isArray(data.routines)) data.routines = {};
+      if (updated) data.routines[id] = updated;
+      localSave();
+      routineStatus(success);
+      return true;
+    } catch (error) {
+      console.error("Routines :",error);
+      routineStatus("Enregistrement impossible. Réessayez après synchronisation.");
+      return false;
+    } finally {
+      routineBusy = false;
+      renderAll();
+    }
+  }
+
+  function addRoutine(title,person,date,priority,frequency) {
+    if (!Object.prototype.hasOwnProperty.call(routineLabels,frequency)) return Promise.resolve(false);
+    const startDate = date || localDateISO(new Date());
+    if (!routineDateValid(startDate)) { routineStatus("Choisissez une date de début valide."); return Promise.resolve(false); }
+    const id = makeId();
+    const item = {title:title,person:person,startDate:startDate,priority:priority,frequency:frequency,createdAt:Date.now(),paused:false};
+    return routineChange(id,current => current === null ? item : undefined,"Routine ajoutée.");
+  }
+
+  function routineToggleMarkup(item,compact) {
+    const disabled = routineButtonsDisabled() ? " disabled" : "";
+    const klass = compact ? "fs-check" : "check-button";
+    return '<button type="button" class="' + klass + (item.done ? ' checked' : '') + '" data-routine-action="toggle" data-routine-id="' +
+      escapeHTML(item.id) + '" data-routine-date="' + escapeHTML(item.date) + '" data-routine-complete="' + (item.done ? "0":"1") +
+      '" aria-pressed="' + (item.done ? "true":"false") + '" aria-label="' + escapeHTML((item.done ? "Rétablir ":"Terminer ")+(item.title||"")) +
+      '"' + disabled + '>' + (item.done ? "✓":"") + '</button>';
+  }
+
+  function renderRoutineList() {
+    const list = document.getElementById("routineList");
+    if (!list) return;
+    if (!currentUser || currentUser.uid !== ADMIN_UID) { list.innerHTML = '<p class="empty-state">Connectez-vous.</p>'; return; }
+    const today = localDateISO(new Date());
+    const items = routineItems().sort((a,b) => Number(!!a.paused)-Number(!!b.paused) || String(a.title||"").localeCompare(String(b.title||"")));
+    list.innerHTML = items.length ? items.map(item => {
+      const due = routineOccursOn(item,today), done = due && routineCompleted(item,today);
+      const next = routineNext(item,today);
+      const when = item.paused ? "Suspendue" : due && !done ? "Aujourd’hui" : due && done ? "Terminée aujourd’hui" :
+        next ? "Prochaine : " + fsSafeDate(next) : "Pas de prochaine occurrence";
+      return '<div class="item-row routine-row' + (done ? ' done' : '') + '">' +
+        (due ? routineToggleMarkup(Object.assign({},item,{date:today,done:done}),false) : '<span class="routine-symbol" aria-hidden="true">↻</span>') +
+        '<div class="item-main"><strong>' + escapeHTML(item.title||"") + '</strong><small>' +
+        escapeHTML([item.person||"Famille",routineLabels[item.frequency]||"Routine",when].join(" · ")) + '</small></div>' +
+        fsAvatarMarkup(item.person,true) +
+        '<button type="button" class="routine-pause" data-routine-action="pause" data-routine-id="' + escapeHTML(item.id) +
+        '" data-routine-pause="' + (item.paused ? "0":"1") + '"' + (routineButtonsDisabled() ? " disabled":"") + '>' +
+        (item.paused ? "Reprendre":"Suspendre") + '</button></div>';
+    }).join("") : '<p class="empty-state">Aucune routine. Choisissez une fréquence lors de l’ajout d’une tâche.</p>';
+  }
+
+  function initializeRoutines() {
+    document.addEventListener("click", event => {
+      const button = event.target.closest("[data-routine-action]");
+      if (!button) return;
+      const action = button.dataset.routineAction,id = button.dataset.routineId;
+      if (action === "toggle") {
+        const date = button.dataset.routineDate, done = button.dataset.routineComplete === "1";
+        if (date !== localDateISO(new Date())) { renderAll(); return; }
+        routineChange(id,current => {
+          if (!current || !routineOccursOn(current,date)) return;
+          const completed = Object.assign({},current.completed || {});
+          if (done) completed[date] = true; else delete completed[date];
+          return Object.assign({},current,{completed:completed});
+        },done ? "Routine terminée pour aujourd’hui." : "Routine rétablie.");
+      } else if (action === "pause") {
+        const paused = button.dataset.routinePause === "1";
+        routineChange(id,current => current ? Object.assign({},current,{paused:paused}) : undefined,
+          paused ? "Routine suspendue." : "Routine réactivée.");
+      }
+    });
+    let day = localDateISO(new Date());
+    const refresh = () => {
+      const now = localDateISO(new Date());
+      if (now !== day) { day = now; renderAll(); }
+    };
+    setInterval(refresh,60000);
+    document.addEventListener("visibilitychange",refresh);
+    const frequency = document.getElementById("fsTaskRecurrence");
+    if (frequency) frequency.addEventListener("change",() => {
+      const label = fs("fsTaskDateLabel");
+      if (label) label.textContent = frequency.value === "none" ? "Échéance (facultative)" : "Date de début (aujourd’hui par défaut)";
+    });
+  }
+
+  document.getElementById("taskForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   const title = document.getElementById("taskTitle").value.trim();
@@ -855,6 +1040,12 @@ try {
   const priority = document.getElementById("taskPriority").value;
 
   if (!title) return;
+  if (routineBusy) { routineStatus("Une routine est en cours d’enregistrement."); return; }
+  const recurrence = document.getElementById("taskRecurrence");
+  if (recurrence && recurrence.value !== "none") {
+    if (await addRoutine(title,person,date,priority,recurrence.value)) event.target.reset();
+    return;
+  }
 
   data.tasks.push({
     id: makeId(),
@@ -2565,8 +2756,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
   // ==========================================
 
   function renderTasks() {
-  const pending = data.tasks
-  .filter(item => !item.done)
+  const pending = pendingWithRoutines(localDateISO(new Date()))
   .sort((a, b) => {
     const priorityOrder = { high: 0, normal: 1, low: 2 };
 
@@ -2606,7 +2796,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
       );
     }
 
-    details.push(
+    details.push(item.routine ? "↻ " + (routineLabels[item.frequency] || "Routine") :
       priorityLabels[item.priority] || "Priorité normale"
     );
 
@@ -2765,8 +2955,8 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
         return String(a.startTime || "")
           .localeCompare(String(b.startTime || ""));
       });
-    const pendingTasks = data.tasks
-  .filter(item => item && !item.done && homePersonMatches(item))
+    const pendingTasks = pendingWithRoutines(todayISO)
+  .filter(homePersonMatches)
   .sort((a, b) => {
     const priorityOrder = { high: 0, normal: 1, low: 2 };
 
@@ -2811,7 +3001,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
     tasksContainer.innerHTML = pendingTasks.length
       ? pendingTasks.slice(0, 5).map(item => `
           <div class="priority-entry">
-            <span class="priority-entry-time">À faire</span>
+            <span class="priority-entry-time">${item.routine ? "↻ Routine" : "À faire"}</span>
             <div class="priority-entry-content">
               <strong>${escapeHTML(item.title)}</strong>
               <small>${escapeHTML(item.person || "Famille")}</small>
@@ -3025,7 +3215,7 @@ if (shoppingNoteInput && document.activeElement !== shoppingNoteInput) {
       sundayISO
     ).length;
 
-    const pendingTasks = data.tasks.filter(item => !item.done).length;
+    const pendingTasks = pendingWithRoutines(localDateISO(today)).length;
     const pendingShopping = data.shopping.filter(item => !item.done).length;
 
     const currentMonth = localDateISO(today).slice(0, 7);
@@ -3536,13 +3726,13 @@ function initializeFamilyAssistant() {
       (collection === "tasks" ? "Aucune tâche enregistrée." : "Liste de courses vide.") + '</p>';
     return items.map(item => {
       const details = collection === "tasks"
-        ? [item.person || "Famille", item.date ? formatDate(item.date) : ""].filter(Boolean).join(" · ")
+        ? [item.person || "Famille", item.routine ? "↻ Routine du jour" : item.date ? formatDate(item.date) : ""].filter(Boolean).join(" · ")
         : "";
       return '<div class="fs-row' + (item.done ? ' fs-done' : '') + '">' +
-        '<button type="button" class="fs-check" data-fs-collection="' + collection + '" data-fs-id="' +
+        (item.routine ? routineToggleMarkup(item,true) : '<button type="button" class="fs-check" data-fs-collection="' + collection + '" data-fs-id="' +
         escapeHTML(item.id) + '" data-fs-done="' + (item.done ? "1" : "0") + '" aria-pressed="' +
         (item.done ? "true" : "false") + '" aria-label="' + (item.done ? "Rétablir " : "Cocher ") +
-        escapeHTML(item.title || "") + '">' + (item.done ? "✓" : "") + '</button>' +
+        escapeHTML(item.title || "") + '">' + (item.done ? "✓" : "") + '</button>') +
         '<div class="fs-row-body"><strong>' + escapeHTML(item.title || "") + '</strong>' +
         (details ? '<small>' + escapeHTML(details) + '</small>' : '') + '</div>' +
         (collection === "tasks" && fs("fsPeople") ? fsAvatarMarkup(item.person,true) : "") + '</div>';
@@ -3851,7 +4041,7 @@ function initializeFamilyAssistant() {
         }).join("") : '<p class="fs-empty">Rien de prévu ce jour-là.</p>';
       } catch (error) { console.error(error); fs("fsEvents").innerHTML = '<p class="fs-empty">Agenda indisponible.</p>'; }
       try {
-        const pending = data.tasks.filter(item => item && !item.done && fsPersonMatches(item)).sort((a,b) =>
+        const pending = pendingWithRoutines(localDateISO(new Date())).filter(fsPersonMatches).sort((a,b) =>
           String(a.date||"9999").localeCompare(String(b.date||"9999")));
         fs("fsTaskCount").textContent = "(" + pending.length + ")";
         fs("fsTasks").innerHTML = pending.length ? fsCheckRows(pending,"tasks") : '<p class="fs-empty">Tout est fait !</p>';
@@ -3869,7 +4059,7 @@ function initializeFamilyAssistant() {
       } catch (error) { console.error(error); fs("fsNote").innerHTML = '<p class="fs-empty">Mot indisponible.</p>'; }
     }
     fs("familyScreen").querySelectorAll(".fs-add, .fs-check, .fs-form button, .fs-voice-form button").forEach(button => {
-      button.disabled = !ready || fsBusy;
+      button.disabled = !ready || fsBusy || routineBusy;
     });
     refreshFamilyAvatars();
   }
@@ -3948,7 +4138,7 @@ function initializeFamilyAssistant() {
 
   // Les actions de cet écran n'écrivent que la collection concernée.
   async function fsMutate(collection, change, message) {
-    if (fsBusy || !syncReady || !currentUser || currentUser.uid !== ADMIN_UID || !userRef) return false;
+    if (fsBusy || routineBusy || !syncReady || !currentUser || currentUser.uid !== ADMIN_UID || !userRef) return false;
     if (["tasks", "events", "shopping", "childMissions", "familyNotes"].indexOf(collection) === -1) return false;
     fsBusy = true;
     fs("fsFeedback").textContent = "Enregistrement en cours…";
@@ -4027,6 +4217,14 @@ function initializeFamilyAssistant() {
       event.preventDefault();
       const title = fs("fsTaskTitle").value.trim();
       if (!title) return;
+      const frequency = fs("fsTaskRecurrence");
+      if (frequency && frequency.value !== "none") {
+        if (await addRoutine(title,fs("fsTaskPerson").value,fs("fsTaskDate").value,"normal",frequency.value)) {
+          event.target.reset(); event.target.hidden = true;
+          if (fs("fsTaskDateLabel")) fs("fsTaskDateLabel").textContent = "Échéance (facultative)";
+        }
+        return;
+      }
       const item = {id:makeId(),title:title,person:fs("fsTaskPerson").value,date:fs("fsTaskDate").value,priority:"normal",done:false,createdAt:Date.now()};
       if (await fsMutate("tasks", items => { items.push(item); return items; }, "Tâche ajoutée.")) {
         event.target.reset(); event.target.hidden = true;
@@ -4074,7 +4272,7 @@ function renderAll() {
     renderFamilyScreen, initializeFamilyAssistant, initializePushNotifications, initializeFamilyProfiles,
     initializeDogProfileForm, renderDogProfile, renderTasks, renderEvents, renderMonthlyCalendar,
     renderWeeklyCalendar, renderDailyPriorities, renderPlanning, renderShopping, renderBudget,
-    renderDashboardSummary, renderHouse, renderFamilyNotes, renderVehicles, renderChildren, refreshFamilyAvatars
+    renderDashboardSummary, renderHouse, renderFamilyNotes, renderVehicles, renderChildren, renderRoutineList, refreshFamilyAvatars
   ].forEach(render => {
     try { render(); } catch (error) { console.error("Family Hub affichage :", render.name, error); }
   });
@@ -4207,6 +4405,7 @@ button.textContent = "Notifications activées";
   // Une erreur dans un module d'affichage ne bloque donc plus le formulaire.
   hideApplication();
   initializeFamilyScreen();
+  initializeRoutines();
   initializeHomeDashboard();
   initializeFamilyAvatarImport();
   initializeAuthentication();
