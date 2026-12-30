@@ -299,7 +299,7 @@ function normalizeData(value) {
           }
           if ("serviceWorker" in navigator && currentUser) {
             const registration = await navigator.serviceWorker.getRegistration();
-            const subscription = await registration?.pushManager?.getSubscription();
+            const subscription = registration && registration.pushManager ? await registration.pushManager.getSubscription() : null;
             if (subscription) {
               const token = await currentUser.getIdToken();
               const response = await fetch("https://family-hub-api.pasquet-gregory.workers.dev/push/unsubscribe", {
@@ -595,7 +595,7 @@ try {
     });
 
     importBackupFile.addEventListener("change", async () => {
-      const file = importBackupFile.files?.[0];
+      const file = importBackupFile.files && importBackupFile.files[0];
 
       if (!file) return;
 
@@ -603,7 +603,7 @@ try {
         if (file.size > 10 * 1024 * 1024) throw new Error("Sauvegarde trop volumineuse.");
         const content = await file.text();
         let backup = JSON.parse(content);
-        if (backup?.format === "family-hub-encrypted-backup") {
+        if (backup && backup.format === "family-hub-encrypted-backup") {
           const password = await requestBackupPassword("Mot de passe de la sauvegarde");
           if (password === null) return;
           backup = await decryptBackup(backup, password);
@@ -2540,8 +2540,8 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
     const priorityOrder = { high: 0, normal: 1, low: 2 };
 
     const priorityDifference =
-      (priorityOrder[a.priority] ?? 1) -
-      (priorityOrder[b.priority] ?? 1);
+      (priorityOrder[a.priority] == null ? 1 : priorityOrder[a.priority]) -
+      (priorityOrder[b.priority] == null ? 1 : priorityOrder[b.priority]);
 
     if (priorityDifference !== 0) return priorityDifference;
 
@@ -2736,8 +2736,8 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
     const priorityOrder = { high: 0, normal: 1, low: 2 };
 
     const difference =
-      (priorityOrder[a.priority] ?? 1) -
-      (priorityOrder[b.priority] ?? 1);
+      (priorityOrder[a.priority] == null ? 1 : priorityOrder[a.priority]) -
+      (priorityOrder[b.priority] == null ? 1 : priorityOrder[b.priority]);
 
     if (difference !== 0) return difference;
     if (a.date && b.date) return a.date.localeCompare(b.date);
@@ -3039,8 +3039,8 @@ if (shoppingNoteInput && document.activeElement !== shoppingNoteInput) {
     }
   });
 
-  const summary = form.closest(".dog-profile-panel")
-    ?.querySelector(".dog-profile-summary");
+  const panel = form.closest(".dog-profile-panel");
+  const summary = panel && panel.querySelector(".dog-profile-summary");
 
   if (summary) {
     const name = summary.querySelector("strong");
@@ -3250,7 +3250,7 @@ function initializeFamilyAssistant() {
 
       try {
         result = JSON.parse(raw);
-      } catch {
+      } catch (parseError) {
         result = { error: raw };
       }
 
@@ -3258,7 +3258,7 @@ function initializeFamilyAssistant() {
         throw new Error(result.error || "Erreur de connexion à l'assistant.");
       }
 
-      const answer = result.choices?.[0]?.message?.content
+      const answer = (result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content)
         || result.error
         || "Je n'ai pas reçu de réponse exploitable.";
 
