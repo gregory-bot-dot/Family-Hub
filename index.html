@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230-screen-2">
+  <link rel="stylesheet" href="style.css?v=20261230-screen-4">
 </head>
 <body>
 
@@ -84,23 +84,34 @@
           <strong>Family Hub</strong>
           <span id="fsStatus" class="fs-status" role="status">Connexion…</span>
           <button type="button" class="fs-exit" id="fsRetry" hidden style="margin-bottom:5px">Réessayer la synchronisation</button>
-          <button type="button" class="fs-exit" id="fsExit">Quitter le mode écran</button>
+          <div class="fs-header-actions"><button type="button" class="fs-mic" id="fsMic" aria-label="Dicter ou saisir une directive">🎙️</button><button type="button" class="fs-exit" id="fsExit">Quitter</button></div>
         </div>
       </header>
-      <div class="fs-columns">
+      <section id="fsVoicePanel" class="fs-voice-panel" hidden>
+        <div class="fs-card-head"><h2>Commande rapide</h2><button id="fsVoiceClose" type="button" class="fs-exit">Fermer</button></div>
+        <p id="fsVoiceStatus" role="status">Dictez ou saisissez une directive.</p>
+        <form id="fsVoiceForm" class="fs-voice-form">
+          <label for="fsVoiceKind">Type de directive</label><select id="fsVoiceKind"><option value="auto">Détection automatique</option><option value="tasks">Tâche</option><option value="events">Événement</option><option value="note">Mot de la famille</option></select>
+          <label for="fsVoiceText">Votre directive</label><textarea id="fsVoiceText" required maxlength="500" rows="2" placeholder="Ex. Ajouter une tâche pour Emma demain"></textarea>
+          <button type="submit" class="fs-add">Préparer</button>
+        </form>
+      </section>
+      <nav id="fsDates" class="fs-dates" aria-label="Choisir le jour de l’agenda"></nav>
+      <div class="fs-columns fs-priority-columns">
         <section class="fs-card fs-agenda">
-          <div class="fs-card-head"><h2>Agenda</h2><button type="button" class="fs-add" data-fs-form="fsEventForm">+ Ajouter</button></div>
+          <div class="fs-card-head"><div><h2>Agenda</h2><p id="fsAgendaLabel" class="fs-agenda-label">Aujourd’hui</p></div><button type="button" class="fs-add" data-fs-form="fsEventForm">+ Ajouter</button></div>
           <form id="fsEventForm" class="fs-form" hidden>
             <label for="fsEventTitle">Événement</label><input id="fsEventTitle" maxlength="160" required placeholder="Ex. Rendez-vous">
             <label for="fsEventDate">Date</label><input id="fsEventDate" type="date" required>
             <label for="fsEventTime">Heure (facultative)</label><input id="fsEventTime" type="time">
+            <label for="fsEventLocation">Lieu (facultatif)</label><input id="fsEventLocation" maxlength="160" placeholder="Ex. École">
             <label for="fsEventPerson">Pour</label><select id="fsEventPerson"><option>Famille</option><option>Grégory</option><option>Marion</option><option>Emma</option><option>Jade</option><option>Vaïko</option></select>
             <button type="submit">Enregistrer</button>
           </form>
           <div id="fsEvents" class="fs-list"></div>
         </section>
         <section class="fs-card fs-tasks">
-          <div class="fs-card-head"><h2>Tâches <span id="fsTaskCount"></span></h2><button type="button" class="fs-add" data-fs-form="fsTaskForm">+ Ajouter</button></div>
+          <div class="fs-card-head"><h2>À faire <span id="fsTaskCount"></span></h2><button type="button" class="fs-add" data-fs-form="fsTaskForm">+ Ajouter</button></div>
           <form id="fsTaskForm" class="fs-form" hidden>
             <label for="fsTaskTitle">Tâche</label><input id="fsTaskTitle" maxlength="160" required placeholder="Ex. Préparer les sacs">
             <label for="fsTaskPerson">Pour</label><select id="fsTaskPerson"><option>Famille</option><option>Grégory</option><option>Marion</option><option>Emma</option><option>Jade</option><option>Vaïko</option></select>
@@ -109,13 +120,25 @@
           </form>
           <div id="fsTasks" class="fs-list"></div>
         </section>
-        <section class="fs-card fs-shopping">
-          <div class="fs-card-head"><h2>Courses <span id="fsShoppingCount"></span></h2><button type="button" class="fs-add" data-fs-form="fsShoppingForm">+ Ajouter</button></div>
-          <form id="fsShoppingForm" class="fs-form" hidden>
-            <label for="fsShoppingTitle">Produit</label><input id="fsShoppingTitle" maxlength="160" required placeholder="Ex. Lait">
-            <button type="submit">Ajouter à la liste</button>
+      </div>
+      <div class="fs-columns fs-secondary-columns">
+        <section class="fs-card fs-child fs-emma">
+          <div class="fs-card-head"><h2>Emma</h2><span class="fs-points" id="fsEmmaPoints">—</span></div>
+          <div id="fsEmmaMissions" class="fs-list"></div>
+          <div id="fsEmmaGoals" class="fs-goals"></div>
+        </section>
+        <section class="fs-card fs-child fs-jade">
+          <div class="fs-card-head"><h2>Jade</h2><span class="fs-points" id="fsJadePoints">—</span></div>
+          <div id="fsJadeMissions" class="fs-list"></div>
+          <div id="fsJadeGoals" class="fs-goals"></div>
+        </section>
+        <section class="fs-card fs-note">
+          <div class="fs-card-head"><h2>Mot de la famille</h2><button type="button" class="fs-add" data-fs-form="fsNoteForm">+ Note</button></div>
+          <form id="fsNoteForm" class="fs-form" hidden>
+            <label for="fsNoteContent">Message à afficher</label><textarea id="fsNoteContent" maxlength="500" rows="3" required placeholder="Un message pour toute la famille…"></textarea>
+            <button type="submit">Publier le mot</button>
           </form>
-          <div id="fsShopping" class="fs-list"></div>
+          <div id="fsNote" class="fs-note-content"></div>
         </section>
       </div>
       <p class="fs-feedback" id="fsFeedback" role="status"></p>
@@ -854,6 +877,7 @@
         <option value="Important">Important</option>
         <option value="Idée">Idée</option>
         <option value="À retenir">À retenir</option>
+        <option value="Écran familial">Écran familial</option>
       </select>
       <button class="primary-button" type="submit">＋ Enregistrer la note</button>
     </form>
@@ -1403,7 +1427,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261230-screen-3"></script>
+<script src="app.js?v=20261230-screen-4"></script>
 
 </body>
 </html>
