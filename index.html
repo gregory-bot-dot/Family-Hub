@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230-screen-9">
+  <link rel="stylesheet" href="style.css?v=20261230-screen-10">
 </head>
 <body>
 
@@ -957,28 +957,26 @@
 
 <!-- ESPACE ENFANTS -->
 <section class="page" id="page-children">
-  <div class="page-heading">
-    <div>
-      <p class="eyebrow">GRANDIR ET PARTICIPER</p>
-      <h1>Espace enfants</h1>
-      <p class="subheading">Les missions, les objectifs et les petites réussites d'Emma et Jade.</p>
-    </div>
+  <div class="page-heading"><div><h1>Espace enfants</h1></div></div>
+  <div class="children-profile-strip" role="group" aria-label="Choisir un enfant">
+    <button type="button" class="children-profile children-profile-emma" data-child-person="Emma" aria-pressed="false">
+      <span class="fs-avatar fs-av-emma children-portrait" data-fs-avatar-key="emma" aria-hidden="true"><span>👧</span></span><span class="children-profile-info"><strong>Emma</strong><small>★ <span id="emmaPoints">0</span> pts</small></span>
+    </button>
+    <button type="button" class="children-profile children-profile-jade" data-child-person="Jade" aria-pressed="false">
+      <span class="fs-avatar fs-av-jade children-portrait" data-fs-avatar-key="jade" aria-hidden="true"><span>👧</span></span><span class="children-profile-info"><strong>Jade</strong><small>★ <span id="jadePoints">0</span> pts</small></span>
+    </button>
+    <button type="button" class="children-both selected" data-child-person="Tous" aria-pressed="true">Les deux</button>
   </div>
-
-  <div class="stats-grid">
-    <article class="stat-card">
-      <div class="stat-icon peach">👧</div>
-      <div><span>Emma</span><strong id="emmaPoints">0</strong><small>points gagnés</small></div>
-    </article>
-    <article class="stat-card">
-      <div class="stat-icon lavender">👧</div>
-      <div><span>Jade</span><strong id="jadePoints">0</strong><small>points gagnés</small></div>
-    </article>
-  </div>
-
-  <article class="panel school-panel">
-    <div class="panel-heading"><div><h2>École</h2><p class="subheading">Emploi du temps d'Emma et Jade.</p></div><span class="stat-icon lavender">📚</span></div>
-    <form id="schoolLessonForm" class="school-form">
+  <nav class="children-tabs" role="tablist" aria-label="Espace enfants">
+    <button id="childTabSchool" type="button" class="children-tab selected" role="tab" aria-selected="true" aria-controls="childPanelSchool" data-child-tab="School"><span aria-hidden="true">📚</span><strong>École</strong><small id="childSchoolCount">0</small></button>
+    <button id="childTabHomework" type="button" class="children-tab" role="tab" aria-selected="false" aria-controls="childPanelHomework" data-child-tab="Homework"><span aria-hidden="true">📝</span><strong>Devoirs</strong><small id="childHomeworkCount">0</small></button>
+    <button id="childTabMissions" type="button" class="children-tab" role="tab" aria-selected="false" aria-controls="childPanelMissions" data-child-tab="Missions"><span aria-hidden="true">✓</span><strong>Missions</strong><small id="childMissionCount">0</small></button>
+    <button id="childTabRewards" type="button" class="children-tab" role="tab" aria-selected="false" aria-controls="childPanelRewards" data-child-tab="Rewards"><span aria-hidden="true">★</span><strong>Récompenses</strong><small id="childRewardCount">0</small></button>
+  </nav>
+  <p id="schoolStatus" class="notice routine-status children-status" role="status"></p>
+  <article class="panel children-panel" id="childPanelSchool" role="tabpanel" aria-labelledby="childTabSchool">
+    <div class="children-panel-heading"><h2>Emploi du temps</h2><button class="children-add" type="button" data-child-form="childLessonEditor" aria-expanded="false">+ Cours</button></div>
+    <div id="childLessonEditor" class="children-editor" hidden><form id="schoolLessonForm" class="school-form">
       <label>Matière ou activité<input id="schoolLessonTitle" required maxlength="120" placeholder="Ex. Lecture"></label>
       <label>Enfant<select id="schoolLessonPerson"><option value="Emma">Emma</option><option value="Jade">Jade</option></select></label>
       <label>Jour<select id="schoolLessonDay"><option value="1">Lundi</option><option value="2">Mardi</option><option value="3">Mercredi</option><option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option><option value="0">Dimanche</option></select></label>
@@ -988,59 +986,50 @@
       <label>Jusqu'au (facultatif)<input id="schoolLessonUntil" type="date"></label>
       <button class="primary-button" type="submit">＋ Ajouter au planning</button>
     </form>
-    <div id="schoolLessonList" class="item-list"></div>
+</div>
+    <div id="schoolLessonList" class="item-list children-list"></div>
   </article>
-  <article class="panel school-panel">
-    <div class="panel-heading"><div><h2>Devoirs</h2><p class="subheading">À préparer et à rendre.</p></div></div>
-    <form id="schoolHomeworkForm" class="school-form">
+  <article class="panel children-panel" id="childPanelHomework" role="tabpanel" aria-labelledby="childTabHomework" hidden>
+    <div class="children-panel-heading"><h2>Devoirs</h2><button class="children-add" type="button" data-child-form="childHomeworkEditor" aria-expanded="false">+ Devoir</button></div>
+    <div id="childHomeworkEditor" class="children-editor" hidden><form id="schoolHomeworkForm" class="school-form">
       <label>Devoir<input id="schoolHomeworkTitle" required maxlength="160" placeholder="Ex. Apprendre la poésie"></label>
       <label>Enfant<select id="schoolHomeworkPerson"><option value="Emma">Emma</option><option value="Jade">Jade</option></select></label>
       <label>À rendre le<input id="schoolHomeworkDate" required type="date"></label>
       <button type="submit" class="primary-button">＋ Ajouter le devoir</button>
     </form>
-    <p id="schoolStatus" class="notice routine-status" role="status"></p>
-    <div id="schoolHomeworkList" class="item-list"></div>
+</div>
+    <div id="schoolHomeworkList" class="item-list children-list"></div>
   </article>
-  <article class="panel">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">LES PETITES MISSIONS</p>
-        <h3>Ajouter une mission</h3>
-      </div>
-    </div>
-    <form id="childMissionForm">
-      <input id="childMissionTitle" placeholder="Ex. Ranger sa chambre" required maxlength="120">
-      <select id="childMissionPerson">
+  <article class="panel children-panel" id="childPanelMissions" role="tabpanel" aria-labelledby="childTabMissions" hidden>
+    <div class="children-panel-heading"><h2>Missions</h2><button class="children-add" type="button" data-child-form="childMissionEditor" aria-expanded="false">+ Mission</button></div>
+    <div id="childMissionEditor" class="children-editor" hidden><form id="childMissionForm" class="school-form">
+      <label>Mission<input id="childMissionTitle" placeholder="Ex. Ranger sa chambre" required maxlength="120"></label>
+      <label>Enfant<select id="childMissionPerson">
         <option value="Emma">Emma</option>
         <option value="Jade">Jade</option>
         <option value="Les deux">Les deux</option>
-      </select>
-      <input id="childMissionPoints" type="number" min="1" max="100" value="1" aria-label="Nombre de points">
-      <input id="childMissionDate" type="date" aria-label="Date limite">
+      </select></label>
+      <label>Points<input id="childMissionPoints" type="number" min="1" max="100" value="1"></label>
+      <label>Date limite (facultative)<input id="childMissionDate" type="date"></label>
       <button class="primary-button" type="submit">＋ Ajouter la mission</button>
     </form>
-    <div id="childMissionsList" class="item-list"></div>
+</div>
+    <div id="childMissionsList" class="item-list children-list"></div>
   </article>
-
-  <article class="panel">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">LES OBJECTIFS</p>
-        <h3>Nos petites récompenses</h3>
-      </div>
-    </div>
-    <p class="subheading">Un espace pour fixer des objectifs et célébrer les efforts.</p>
-    <form id="childGoalForm">
-      <input id="childGoalTitle" placeholder="Ex. Choisir une activité en famille" required maxlength="120">
-      <select id="childGoalPerson">
+  <article class="panel children-panel" id="childPanelRewards" role="tabpanel" aria-labelledby="childTabRewards" hidden>
+    <div class="children-panel-heading"><h2>Récompenses</h2><button class="children-add" type="button" data-child-form="childRewardEditor" aria-expanded="false">+ Récompense</button></div>
+    <div id="childRewardEditor" class="children-editor" hidden><form id="childGoalForm" class="school-form">
+      <label>Récompense<input id="childGoalTitle" placeholder="Ex. Choisir une activité en famille" required maxlength="120"></label>
+      <label>Enfant<select id="childGoalPerson">
         <option value="Emma">Emma</option>
         <option value="Jade">Jade</option>
         <option value="Les deux">Les deux</option>
-      </select>
-      <input id="childGoalPoints" type="number" min="1" max="1000" value="10" aria-label="Objectif en points">
+      </select></label>
+      <label>Points nécessaires<input id="childGoalPoints" type="number" min="1" max="1000" value="10"></label>
       <button class="primary-button" type="submit">＋ Ajouter l'objectif</button>
     </form>
-    <div id="childGoalsList" class="item-list"></div>
+</div>
+    <div id="childGoalsList" class="item-list children-list"></div>
   </article>
 </section>
 
@@ -1477,7 +1466,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261230-screen-9"></script>
+<script src="app.js?v=20261230-screen-10"></script>
 
 </body>
 </html>
