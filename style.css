@@ -3035,3 +3035,23 @@ body.authenticated .mobile-nav-item.active{color:#315b48}
 .fs-school-lesson span {min-width:52px;font-weight:600;margin-right:8px;opacity:.8;}
 .fs-school-lesson strong {min-width:0;overflow-wrap:break-word;}
 .fs-school .fs-empty {margin:3px 0 6px;}
+
+/* Rappels locaux : deux colonnes à l'écran, une seule sur téléphone. */
+.fs-reminders {margin:12px 0;}
+.home-reminder-panel {margin-top:16px;margin-bottom:16px;}
+.reminder-columns {display:flex;flex-wrap:wrap;margin:0 -6px;}
+.reminder-group {flex:1 1 270px;min-width:0;margin:6px;padding:10px 12px;border:1px solid rgba(123,135,150,.22);border-radius:12px;}
+.reminder-group-head {display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.reminder-group-head h3 {font-size:.92em;line-height:1.3;margin:0;font-weight:700;}
+.reminder-group-head span {font-size:.8em;font-weight:700;opacity:.8;}
+.reminder-row {display:flex;align-items:center;padding:7px 0;border-top:1px solid rgba(123,135,150,.16);}
+.reminder-row .fs-avatar {flex-shrink:0;margin-right:9px;}
+.reminder-copy {min-width:0;flex:1;}
+.reminder-copy strong,.reminder-copy small {display:block;overflow-wrap:break-word;}
+.reminder-copy strong {font-size:.92em;line-height:1.35;}
+.reminder-copy small,.reminder-empty {font-size:.78em;line-height:1.4;opacity:.78;}
+.reminder-late .reminder-copy small {color:#b94a36;opacity:1;font-weight:600;}
+.family-screen[data-fs-theme="dark"] .reminder-late .reminder-copy small {color:#ffb19a;}
+.reminder-empty {margin:7px 0;}
+.reminder-more {border:1px solid rgba(123,135,150,.35);border-radius:9px;background:transparent;color:inherit;padding:8px 12px;font:inherit;font-size:.83em;cursor:pointer;margin-top:8px;}
+.home-reminder-panel .panel-heading {flex-wrap:wrap;}
