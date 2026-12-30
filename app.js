@@ -14,6 +14,8 @@
   const defaultData = {
   tasks: [],
     routines: {},
+    schoolLessons: {},
+    schoolHomework: {},
   events: [],
   shopping: [],
   shoppingNote: "",
@@ -118,6 +120,8 @@ function normalizeData(value) {
     ...result,
     tasks: Array.isArray(result.tasks) ? result.tasks : [],
     routines: result.routines && typeof result.routines === "object" && !Array.isArray(result.routines) ? result.routines : {},
+    schoolLessons: result.schoolLessons && typeof result.schoolLessons === 'object' && !Array.isArray(result.schoolLessons) ? result.schoolLessons : {},
+    schoolHomework: result.schoolHomework && typeof result.schoolHomework === 'object' && !Array.isArray(result.schoolHomework) ? result.schoolHomework : {},
     events: Array.isArray(result.events) ? result.events : [],
     shopping: Array.isArray(result.shopping) ? result.shopping : [],
     shoppingNote: typeof result.shoppingNote === "string"
@@ -895,7 +899,7 @@ try {
   }
 
   function pendingWithRoutines(dateISO) {
-    return data.tasks.filter(item => item && !item.done).concat(routineOccurrences(dateISO).filter(item => !item.done));
+    return data.tasks.filter(item => item && !item.done).concat(routineOccurrences(dateISO).filter(item => !item.done),schoolItems('schoolHomework').filter(item => !item.done).map(item => Object.assign({},item,{schoolHomework:true,priority:'normal'})));
   }
 
   function routineNext(item, today) {
@@ -920,15 +924,18 @@ try {
     if (fsActive && fs("fsFeedback")) fs("fsFeedback").textContent = message;
   }
 
-  async function routineChange(id, change, success) {
+  async function routineChange(id, change, success, collection = 'routines') {
+    if (['routines','schoolLessons','schoolHomework'].indexOf(collection) === -1) return false;
+    const status = collection === 'routines' ? routineStatus : schoolStatus;
     if (!/^[A-Za-z0-9_-]+$/.test(id) || routineButtonsDisabled()) {
-      routineStatus("Attendez la synchronisation avant de modifier une routine.");
+      status("Attendez la synchronisation avant de modifier cet élément.");
       return false;
     }
     routineBusy = true;
     const ref = userRef, uid = currentUser.uid;
-    routineStatus("Enregistrement de la routine…");
+    status("Enregistrement…");
     renderRoutineList();
+    renderSchool();
     renderFamilyScreen();
     try {
       // Si une tâche ordinaire attend sa sauvegarde, terminer cette écriture d'abord.
@@ -938,18 +945,18 @@ try {
         await ref.set(data);
       }
       if (!currentUser || currentUser.uid !== uid || userRef !== ref) throw new Error("Session interrompue.");
-      const result = await ref.child("routines").child(id).transaction(current => change(current),undefined,false);
+      const result = await ref.child(collection).child(id).transaction(current => change(current),undefined,false);
       if (!result.committed) throw new Error("Action non confirmée.");
       if (!currentUser || currentUser.uid !== uid || userRef !== ref) return false;
       const updated = result.snapshot.val();
-      if (!data.routines || typeof data.routines !== "object" || Array.isArray(data.routines)) data.routines = {};
-      if (updated) data.routines[id] = updated;
+      if (!data[collection] || typeof data[collection] !== "object" || Array.isArray(data[collection])) data[collection] = {};
+      if (updated) data[collection][id] = updated; else delete data[collection][id];
       localSave();
-      routineStatus(success);
+      status(success);
       return true;
     } catch (error) {
       console.error("Routines :",error);
-      routineStatus("Enregistrement impossible. Réessayez après synchronisation.");
+      status("Enregistrement impossible. Réessayez après synchronisation.");
       return false;
     } finally {
       routineBusy = false;
@@ -995,6 +1002,84 @@ try {
         '" data-routine-pause="' + (item.paused ? "0":"1") + '"' + (routineButtonsDisabled() ? " disabled":"") + '>' +
         (item.paused ? "Reprendre":"Suspendre") + '</button></div>';
     }).join("") : '<p class="empty-state">Aucune routine. Choisissez une fréquence lors de l’ajout d’une tâche.</p>';
+  }
+
+
+  // ÉCOLE : données distinctes, synchronisation par enregistrement.
+  const schoolDays = ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
+  function schoolItems(collection) {
+    const map = data[collection] || {};
+    return Object.keys(map).filter(id => /^[A-Za-z0-9_-]+$/.test(id) && map[id] && ["Emma","Jade"].indexOf(map[id].person) !== -1)
+      .map(id => Object.assign({},map[id],{id:id}));
+  }
+  function schoolOccurs(item,date) {
+    return !!(item && !item.paused && routineDateValid(date) &&
+      (!item.startDate || date >= item.startDate) && (!item.endDate || date <= item.endDate) &&
+      Number(item.weekday) === new Date(date+"T12:00:00").getDay());
+  }
+  function schoolStatus(message) {
+    ["schoolStatus","schoolTaskStatus"].forEach(id => { const el=fs(id); if(el) el.textContent=message; });
+    if(fsActive && fs("fsFeedback")) fs("fsFeedback").textContent=message;
+  }
+  function schoolToggle(item,compact) {
+    return '<button type="button" class="'+(compact?'fs-check':'check-button')+(item.done?' checked':'')+
+      '" data-school-action="homework" data-school-id="'+escapeHTML(item.id)+'" data-school-value="'+(item.done?'0':'1')+
+      '" aria-pressed="'+(item.done?'true':'false')+'" aria-label="'+escapeHTML((item.done?'Rétablir ':'Terminer ')+item.title)+'"'+
+      (routineButtonsDisabled()?' disabled':'')+'>'+(item.done?'✓':'')+'</button>';
+  }
+  function schoolHomeworkRows(items) {
+    return items.length ? items.map(item => '<div class="item-row'+(item.done?' done':'')+'">'+schoolToggle(item,false)+
+      '<div class="item-main"><strong>'+escapeHTML(item.title)+'</strong><small>'+escapeHTML(item.person+' · '+fsSafeDate(item.date)+(item.date<localDateISO(new Date())&&!item.done?' · En retard':''))+'</small></div>'+
+      fsAvatarMarkup(item.person,true)+'</div>').join("") : '<p class="empty-state">Aucun devoir enregistré.</p>';
+  }
+  function renderSchool() {
+    const lessons=fs("schoolLessonList"), homework=fs("schoolHomeworkList"), tasks=fs("schoolHomeworkTaskList");
+    if(!lessons && !homework && !tasks) return;
+    if(!currentUser || currentUser.uid!==ADMIN_UID) {
+      [lessons,homework,tasks].forEach(el => {if(el) el.innerHTML='<p class="empty-state">Connectez-vous.</p>';}); return;
+    }
+    const disabled=routineButtonsDisabled()?' disabled':'';
+    const all=schoolItems("schoolLessons").sort((a,b)=>a.person.localeCompare(b.person)||((Number(a.weekday)+6)%7)-((Number(b.weekday)+6)%7)||String(a.startTime).localeCompare(String(b.startTime)));
+    if(lessons) lessons.innerHTML=all.length?all.map(item => '<div class="item-row school-lesson-row"><div class="item-main"><strong>'+escapeHTML(item.title)+'</strong><small>'+escapeHTML(item.person+' · '+schoolDays[item.weekday]+' · '+item.startTime+'–'+item.endTime+(item.paused?' · Suspendu':'')+(item.endDate?' · Jusqu’au '+fsSafeDate(item.endDate):''))+'</small></div>'+
+      fsAvatarMarkup(item.person,true)+'<button type="button" class="school-pause" data-school-action="lesson" data-school-id="'+escapeHTML(item.id)+'" data-school-value="'+(item.paused?'0':'1')+'"'+disabled+'>'+(item.paused?'Reprendre':'Suspendre')+'</button></div>').join(""):'<p class="empty-state">Ajoutez les cours et activités scolaires récurrentes.</p>';
+    const work=schoolItems("schoolHomework").sort((a,b)=>Number(!!a.done)-Number(!!b.done)||String(a.date).localeCompare(String(b.date)));
+    if(homework) homework.innerHTML=schoolHomeworkRows(work);
+    if(tasks) tasks.innerHTML=schoolHomeworkRows(work.filter(item=>!item.done));
+    ["schoolLessonForm","schoolHomeworkForm"].forEach(id=>{const form=fs(id);if(form) form.querySelector("button").disabled=!!disabled;});
+  }
+  function renderSchoolChild(person,date) {
+    const el=fs(person==="Emma"?"fsEmmaSchool":"fsJadeSchool"); if(!el)return;
+    const lessons=schoolItems("schoolLessons").filter(item=>item.person===person&&schoolOccurs(item,date)).sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime)));
+    const work=schoolItems("schoolHomework").filter(item=>item.person===person&&!item.done&&item.date<=date).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const lessonRows=lessons.map(item=>'<div class="fs-school-lesson"><span>'+escapeHTML(item.startTime)+'</span><strong>'+escapeHTML(item.title)+'</strong></div>').join("");
+    const homeworkRows=work.map(item=>'<div class="fs-row">'+schoolToggle(item,true)+'<div class="fs-row-body"><strong>'+escapeHTML(item.title)+'</strong><small>'+escapeHTML("Devoir · "+fsSafeDate(item.date))+'</small></div></div>').join("");
+    el.innerHTML='<h3>École · '+escapeHTML(fsSafeDate(date))+'</h3>'+(lessonRows||'<p class="fs-empty">Aucun cours renseigné.</p>')+(homeworkRows?'<h3>Devoirs à rendre</h3>'+homeworkRows:'');
+  }
+  function initializeSchool() {
+    const lesson=fs("schoolLessonForm"), homework=fs("schoolHomeworkForm");
+    const value=id=>fs(id).value;
+    if(lesson) lesson.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const title=value("schoolLessonTitle").trim(),person=value("schoolLessonPerson"),weekday=Number(value("schoolLessonDay"));
+      const startTime=value("schoolLessonStart"),endTime=value("schoolLessonEnd"),startDate=value("schoolLessonFrom"),endDate=value("schoolLessonUntil");
+      if(!title||["Emma","Jade"].indexOf(person)<0||!Number.isInteger(weekday)||weekday<0||weekday>6||!/^\d{2}:\d{2}$/.test(startTime)||!/^\d{2}:\d{2}$/.test(endTime)||endTime<=startTime||
+        (startDate&&!routineDateValid(startDate))||(endDate&&!routineDateValid(endDate))||(startDate&&endDate&&endDate<startDate)) {schoolStatus("Vérifiez les horaires et les dates.");return;}
+      const item={title,person,weekday,startTime,endTime,startDate,endDate,paused:false};
+      if(await routineChange(makeId(),current=>current===null?item:undefined,"Cours ajouté.","schoolLessons")) lesson.reset();
+    });
+    if(homework) homework.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const title=value("schoolHomeworkTitle").trim(),person=value("schoolHomeworkPerson"),date=value("schoolHomeworkDate");
+      if(!title||["Emma","Jade"].indexOf(person)<0||!routineDateValid(date)){schoolStatus("Indiquez un élève et une date valide.");return;}
+      const item={title,person,date,done:false,createdAt:Date.now()};
+      if(await routineChange(makeId(),current=>current===null?item:undefined,"Devoir ajouté.","schoolHomework")) homework.reset();
+    });
+    document.addEventListener("click",event=>{
+      const button=event.target.closest("[data-school-action]");if(!button||button.disabled)return;
+      const id=button.dataset.schoolId, value=button.dataset.schoolValue==="1";
+      if(button.dataset.schoolAction==="homework") routineChange(id,current=>current?Object.assign({},current,{done:value}):undefined,value?"Devoir terminé.":"Devoir rétabli.","schoolHomework");
+      if(button.dataset.schoolAction==="lesson") routineChange(id,current=>current?Object.assign({},current,{paused:value}):undefined,value?"Cours suspendu.":"Cours réactivé.","schoolLessons");
+    });
   }
 
   function initializeRoutines() {
@@ -2796,7 +2881,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
       );
     }
 
-    details.push(item.routine ? "↻ " + (routineLabels[item.frequency] || "Routine") :
+    details.push(item.schoolHomework ? "Devoir" : item.routine ? "↻ " + (routineLabels[item.frequency] || "Routine") :
       priorityLabels[item.priority] || "Priorité normale"
     );
 
@@ -3001,7 +3086,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
     tasksContainer.innerHTML = pendingTasks.length
       ? pendingTasks.slice(0, 5).map(item => `
           <div class="priority-entry">
-            <span class="priority-entry-time">${item.routine ? "↻ Routine" : "À faire"}</span>
+            <span class="priority-entry-time">${item.schoolHomework ? "Devoir" : item.routine ? "↻ Routine" : "À faire"}</span>
             <div class="priority-entry-content">
               <strong>${escapeHTML(item.title)}</strong>
               <small>${escapeHTML(item.person || "Famille")}</small>
@@ -3726,10 +3811,10 @@ function initializeFamilyAssistant() {
       (collection === "tasks" ? "Aucune tâche enregistrée." : "Liste de courses vide.") + '</p>';
     return items.map(item => {
       const details = collection === "tasks"
-        ? [item.person || "Famille", item.routine ? "↻ Routine du jour" : item.date ? formatDate(item.date) : ""].filter(Boolean).join(" · ")
+        ? [item.person || "Famille", item.routine ? "↻ Routine du jour" : [item.schoolHomework ? "Devoir" : "",item.date ? formatDate(item.date) : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" · ")
         : "";
       return '<div class="fs-row' + (item.done ? ' fs-done' : '') + '">' +
-        (item.routine ? routineToggleMarkup(item,true) : '<button type="button" class="fs-check" data-fs-collection="' + collection + '" data-fs-id="' +
+        (item.schoolHomework ? schoolToggle(item,true) : item.routine ? routineToggleMarkup(item,true) : '<button type="button" class="fs-check" data-fs-collection="' + collection + '" data-fs-id="' +
         escapeHTML(item.id) + '" data-fs-done="' + (item.done ? "1" : "0") + '" aria-pressed="' +
         (item.done ? "true" : "false") + '" aria-label="' + (item.done ? "Rétablir " : "Cocher ") +
         escapeHTML(item.title || "") + '">' + (item.done ? "✓" : "") + '</button>') +
@@ -4026,7 +4111,7 @@ function initializeFamilyAssistant() {
     if (fs("fsRetry")) fs("fsRetry").hidden = !syncIssue || ready;
     const fallback = '<p class="fs-empty">' + escapeHTML(syncIssue || "Chargement…") + '</p>';
     if (!ready && !cached) {
-      ["fsEvents","fsTasks","fsEmmaMissions","fsJadeMissions","fsNote"].forEach(id => fs(id).innerHTML = fallback);
+      ["fsEvents","fsTasks","fsEmmaMissions","fsJadeMissions","fsNote","fsEmmaSchool","fsJadeSchool"].forEach(id => { if(fs(id)) fs(id).innerHTML = fallback; });
       ["fsTaskCount","fsEmmaPoints","fsJadePoints","fsEmmaGoals","fsJadeGoals"].forEach(id => fs(id).textContent = "");
     } else {
       try {
@@ -4047,7 +4132,7 @@ function initializeFamilyAssistant() {
         fs("fsTasks").innerHTML = pending.length ? fsCheckRows(pending,"tasks") : '<p class="fs-empty">Tout est fait !</p>';
       } catch (error) { console.error(error); fs("fsTasks").innerHTML = '<p class="fs-empty">Tâches indisponibles.</p>'; }
       ["Emma","Jade"].forEach(person => {
-        try { fsRenderChild(person); } catch (error) {
+        try { fsRenderChild(person); renderSchoolChild(person,fsSelectedDate); } catch (error) {
           console.error(error); fs(person === "Emma" ? "fsEmmaMissions" : "fsJadeMissions").innerHTML = '<p class="fs-empty">Missions indisponibles.</p>';
         }
       });
@@ -4272,7 +4357,7 @@ function renderAll() {
     renderFamilyScreen, initializeFamilyAssistant, initializePushNotifications, initializeFamilyProfiles,
     initializeDogProfileForm, renderDogProfile, renderTasks, renderEvents, renderMonthlyCalendar,
     renderWeeklyCalendar, renderDailyPriorities, renderPlanning, renderShopping, renderBudget,
-    renderDashboardSummary, renderHouse, renderFamilyNotes, renderVehicles, renderChildren, renderRoutineList, refreshFamilyAvatars
+    renderDashboardSummary, renderHouse, renderFamilyNotes, renderVehicles, renderChildren, renderRoutineList, renderSchool, refreshFamilyAvatars
   ].forEach(render => {
     try { render(); } catch (error) { console.error("Family Hub affichage :", render.name, error); }
   });
@@ -4406,6 +4491,7 @@ button.textContent = "Notifications activées";
   hideApplication();
   initializeFamilyScreen();
   initializeRoutines();
+  initializeSchool();
   initializeHomeDashboard();
   initializeFamilyAvatarImport();
   initializeAuthentication();
