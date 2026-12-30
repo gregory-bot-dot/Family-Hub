@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230-screen-6">
+  <link rel="stylesheet" href="style.css?v=20261230-screen-7">
 </head>
 <body>
 
@@ -122,7 +122,8 @@
           <form id="fsTaskForm" class="fs-form" hidden>
             <label for="fsTaskTitle">Tâche</label><input id="fsTaskTitle" maxlength="160" required placeholder="Ex. Préparer les sacs">
             <label for="fsTaskPerson">Pour</label><select id="fsTaskPerson"><option>Famille</option><option>Grégory</option><option>Marion</option><option>Emma</option><option>Jade</option><option>Vaïko</option></select>
-            <label for="fsTaskDate">Échéance (facultative)</label><input id="fsTaskDate" type="date">
+            <label for="fsTaskDate" id="fsTaskDateLabel">Échéance (facultative)</label><input id="fsTaskDate" type="date">
+            <label for="fsTaskRecurrence">Répéter</label><select id="fsTaskRecurrence"><option value="none">Une seule fois</option><option value="daily">Tous les jours</option><option value="weekdays">Du lundi au vendredi</option><option value="weekly">Chaque semaine</option><option value="biweekly">Toutes les 2 semaines</option><option value="monthly">Chaque mois</option></select>
             <button type="submit">Enregistrer</button>
           </form>
           <div id="fsTasks" class="fs-list"></div>
@@ -743,8 +744,9 @@
   </select>
 
   <input id="taskDate" type="date"
-    aria-label="Date limite de la tâche">
+    aria-label="Date limite ou début de la routine">
 
+  <select id="taskRecurrence" aria-label="Fréquence de la tâche"><option value="none">Une seule fois</option><option value="daily">Tous les jours</option><option value="weekdays">Du lundi au vendredi</option><option value="weekly">Chaque semaine</option><option value="biweekly">Toutes les 2 semaines</option><option value="monthly">Chaque mois</option></select>
   <select id="taskPriority" aria-label="Priorité">
     <option value="normal">Priorité normale</option>
     <option value="low">Priorité basse</option>
@@ -756,7 +758,12 @@
   </button>
 </form>
 
+          <p id="routineFormStatus" class="notice routine-status" role="status"></p>
           <div id="tasksList" class="item-list"></div>
+        </article>
+        <article class="panel routine-panel" id="routinePanel">
+          <div class="panel-heading"><div><h2>Routines</h2><p class="subheading">Les habitudes qui reviennent automatiquement.</p></div><span class="stat-icon green">↻</span></div>
+          <div id="routineList" class="item-list"><p class="empty-state">Chargement…</p></div>
         </article>
       </section>
 
@@ -1439,7 +1446,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261230-screen-6"></script>
+<script src="app.js?v=20261230-screen-7"></script>
 
 </body>
 </html>
