@@ -2850,3 +2850,36 @@ body.family-screen-active .event-detail-overlay{display:none!important}
   .fs-date-tile {min-height:70px;font-size:11px}
   .fs-date-tile strong {font-size:22px}
 }
+
+
+/* Profils de la famille : filtres accessibles et avatars légers. */
+.fs-people{display:flex;justify-content:center;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.fs-person-filter{display:flex;align-items:center;flex-direction:column;justify-content:center;min-width:76px;padding:3px 8px 4px;border:1px solid transparent;border-radius:13px;background:transparent;color:#53675b;font-weight:600;min-height:67px;margin:0 2px}
+.fs-person-filter.selected{background:#e2ebe0;border-color:#aec6af;color:#31543e}
+.fs-person-name{font-size:12px;margin-top:3px}
+.fs-avatar{display:inline-flex;position:relative;align-items:center;justify-content:center;flex:none;width:42px;height:42px;font-size:26px;border-radius:50%;border:1px solid rgba(61,90,68,.10);overflow:hidden;background-color:#e2ebe0}
+.fs-avatar-small{width:32px;height:32px;font-size:20px;margin-left:7px}
+.fs-av-gregory{background-color:#dce8f5}
+.fs-av-marion{background-color:#f0ddec}
+.fs-av-emma{background-color:#f7e0ce}
+.fs-av-jade{background-color:#d9ede2}
+.fs-av-vaiko{background-color:#f4ead1}
+.fs-child-heading{display:flex;align-items:center;min-width:0}
+.fs-child-heading .fs-avatar{margin:0 7px 0 0}
+.fs-child[hidden]{display:none!important}
+@media(max-width:600px){
+  .fs-person-filter{min-width:48px;min-height:58px;margin:0 1px;padding:3px}
+  .fs-avatar{width:36px;height:36px;font-size:23px}
+  .fs-avatar-small{width:28px;height:28px;font-size:18px}
+  .fs-person-name{font-size:11px}
+}
+
+
+/* Private avatars are hydrated from the signed-in family's data. */
+[data-fs-avatar-key]{position:relative;overflow:hidden}
+.family-avatar-image{position:absolute;inset:auto;top:0;left:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
+.family-avatar-image[hidden]{display:none!important}
+.has-family-avatar > span{visibility:hidden}
+.family-avatar-import{margin-bottom:18px;padding:17px}
+.family-avatar-import input{display:block;max-width:100%;margin-top:12px}
+#familyAvatarStatus{font-size:13px;color:#516c5a;margin:9px 0 0}
