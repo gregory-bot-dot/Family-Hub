@@ -2771,3 +2771,27 @@ body.family-screen-active .event-detail-overlay{display:none!important}
   .fs-header-right strong{font-size:17px}
   .fs-exit{font-size:12px}
 }
+
+
+/* Écran familial : météo locale et couleurs existantes du calendrier. */
+.fs-weather{background:#fff;border:1px solid #e0e7dc;border-radius:16px;padding:12px 16px;margin:0 12px;min-width:0;max-width:330px}
+.fs-weather-place{font-size:13px;font-weight:700;color:#54725e}
+.fs-weather-main{display:flex;align-items:center;margin:3px 0}
+.fs-weather-main #fsWeatherIcon{font-size:27px;margin-right:8px;line-height:1}
+.fs-weather-main #fsWeatherTemp{font:800 34px/1.1 Manrope,Arial,sans-serif;margin-right:10px;white-space:nowrap}
+.fs-weather-main #fsWeatherCondition{font-size:15px;line-height:1.15;font-weight:600;min-width:0}
+.fs-weather-detail{font-size:13px;color:#466251;line-height:1.4}
+.fs-weather-meta{font-size:10px;color:#697b70;margin-top:3px}
+.fs-person-event{background:var(--person-bg,#edf1e9);border-left:4px solid var(--person-border,#9aa891);border-bottom:0;border-radius:9px;margin:5px 0;padding:10px 8px}
+.fs-person-event small{color:#415548}
+.fs-person-event .fs-time{min-width:52px;margin-right:5px}
+@media(max-width:850px) and (orientation:portrait){
+  .fs-header{flex-wrap:wrap}
+  .fs-weather{order:3;max-width:none;width:100%;margin:12px 0 0}
+}
+@media(max-width:850px) and (orientation:landscape){
+  .fs-weather{padding:9px;margin:0 8px}
+  .fs-weather-main #fsWeatherTemp{font-size:28px}
+  .fs-weather-main #fsWeatherIcon{font-size:22px}
+  .fs-weather-detail{font-size:12px}
+}
