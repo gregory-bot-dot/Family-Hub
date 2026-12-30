@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230-screen-7">
+  <link rel="stylesheet" href="style.css?v=20261230-screen-8">
 </head>
 <body>
 
@@ -132,11 +132,13 @@
       <div class="fs-columns fs-secondary-columns" id="fsSecondaryModules">
         <section class="fs-card fs-child fs-emma" id="fsEmmaCard">
           <div class="fs-card-head"><div class="fs-child-heading"><span class="fs-avatar fs-av-emma fs-avatar-small" data-fs-avatar-key="emma" aria-hidden="true"><span>👧</span></span><h2>Emma</h2></div><span class="fs-points" id="fsEmmaPoints">—</span></div>
+          <div id="fsEmmaSchool" class="fs-school"></div>
           <div id="fsEmmaMissions" class="fs-list"></div>
           <div id="fsEmmaGoals" class="fs-goals"></div>
         </section>
         <section class="fs-card fs-child fs-jade" id="fsJadeCard">
           <div class="fs-card-head"><div class="fs-child-heading"><span class="fs-avatar fs-av-jade fs-avatar-small" data-fs-avatar-key="jade" aria-hidden="true"><span>👧</span></span><h2>Jade</h2></div><span class="fs-points" id="fsJadePoints">—</span></div>
+          <div id="fsJadeSchool" class="fs-school"></div>
           <div id="fsJadeMissions" class="fs-list"></div>
           <div id="fsJadeGoals" class="fs-goals"></div>
         </section>
@@ -765,6 +767,7 @@
           <div class="panel-heading"><div><h2>Routines</h2><p class="subheading">Les habitudes qui reviennent automatiquement.</p></div><span class="stat-icon green">↻</span></div>
           <div id="routineList" class="item-list"><p class="empty-state">Chargement…</p></div>
         </article>
+        <article class="panel school-panel"><div class="panel-heading"><h2>Devoirs à faire</h2></div><div id="schoolHomeworkTaskList" class="item-list"></div><p id="schoolTaskStatus" class="notice routine-status" role="status"></p></article>
       </section>
 
       <!-- 
@@ -970,6 +973,31 @@
     </article>
   </div>
 
+  <article class="panel school-panel">
+    <div class="panel-heading"><div><h2>École</h2><p class="subheading">Emploi du temps d'Emma et Jade.</p></div><span class="stat-icon lavender">📚</span></div>
+    <form id="schoolLessonForm" class="school-form">
+      <label>Matière ou activité<input id="schoolLessonTitle" required maxlength="120" placeholder="Ex. Lecture"></label>
+      <label>Enfant<select id="schoolLessonPerson"><option value="Emma">Emma</option><option value="Jade">Jade</option></select></label>
+      <label>Jour<select id="schoolLessonDay"><option value="1">Lundi</option><option value="2">Mardi</option><option value="3">Mercredi</option><option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option><option value="0">Dimanche</option></select></label>
+      <label>Début<input id="schoolLessonStart" type="time" required></label>
+      <label>Fin<input id="schoolLessonEnd" type="time" required></label>
+      <label>À partir du (facultatif)<input id="schoolLessonFrom" type="date"></label>
+      <label>Jusqu'au (facultatif)<input id="schoolLessonUntil" type="date"></label>
+      <button class="primary-button" type="submit">＋ Ajouter au planning</button>
+    </form>
+    <div id="schoolLessonList" class="item-list"></div>
+  </article>
+  <article class="panel school-panel">
+    <div class="panel-heading"><div><h2>Devoirs</h2><p class="subheading">À préparer et à rendre.</p></div></div>
+    <form id="schoolHomeworkForm" class="school-form">
+      <label>Devoir<input id="schoolHomeworkTitle" required maxlength="160" placeholder="Ex. Apprendre la poésie"></label>
+      <label>Enfant<select id="schoolHomeworkPerson"><option value="Emma">Emma</option><option value="Jade">Jade</option></select></label>
+      <label>À rendre le<input id="schoolHomeworkDate" required type="date"></label>
+      <button type="submit" class="primary-button">＋ Ajouter le devoir</button>
+    </form>
+    <p id="schoolStatus" class="notice routine-status" role="status"></p>
+    <div id="schoolHomeworkList" class="item-list"></div>
+  </article>
   <article class="panel">
     <div class="panel-heading">
       <div>
@@ -1446,7 +1474,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261230-screen-7"></script>
+<script src="app.js?v=20261230-screen-8"></script>
 
 </body>
 </html>
