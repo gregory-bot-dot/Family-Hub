@@ -2630,6 +2630,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
             <strong>${escapeHTML(item.title)}</strong>
             <small>${getTaskDetails(item)}</small>
           </div>
+          ${fsAvatarMarkup(item.person,true)}
 
           <button type="button"
             class="delete-button"
@@ -2729,6 +2730,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
                 </small>
               </div>
 
+              ${fsAvatarMarkup(item.person,true)}
               <div class="event-actions">
   <button type="button" class="edit-button"
     data-edit-event="${escapeHTML(item.id)}">
@@ -2753,8 +2755,10 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
     const tasksContainer = document.getElementById("todayPriorityTasks");
     const footer = document.getElementById("priorityFooter");
     if (!eventsContainer || !tasksContainer || !footer) return;
+    renderHomePersonBar();
     const todayISO = localDateISO(new Date());
     const todayEvents = getEventsBetween(todayISO, todayISO)
+      .filter(homePersonMatches)
       .sort((a, b) => {
         if (a.allDay && !b.allDay) return -1;
         if (!a.allDay && b.allDay) return 1;
@@ -2762,7 +2766,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
           .localeCompare(String(b.startTime || ""));
       });
     const pendingTasks = data.tasks
-  .filter(item => !item.done)
+  .filter(item => item && !item.done && homePersonMatches(item))
   .sort((a, b) => {
     const priorityOrder = { high: 0, normal: 1, low: 2 };
 
@@ -2777,6 +2781,8 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
 
     return (a.createdAt || 0) - (b.createdAt || 0);
   });
+    const counts = {homeDailyEventsCount:todayEvents.length, homePendingTasksCount:pendingTasks.length, homeOverdueCount:pendingTasks.filter(item => item.date && item.date < todayISO).length};
+    Object.keys(counts).forEach(id => { const element = document.getElementById(id); if (element) element.textContent = counts[id]; });
     // Rendez-vous du jour
     eventsContainer.innerHTML = todayEvents.length
       ? todayEvents.map(item => {
@@ -2796,6 +2802,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
                 <strong>${escapeHTML(item.title)}</strong>
                 <small>${details}</small>
               </div>
+              ${fsAvatarMarkup(item.person,true)}
             </div>
           `;
         }).join("")
@@ -2809,6 +2816,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
               <strong>${escapeHTML(item.title)}</strong>
               <small>${escapeHTML(item.person || "Famille")}</small>
             </div>
+            ${fsAvatarMarkup(item.person,true)}
           </div>
         `).join("") +
         (pendingTasks.length > 5
@@ -3319,6 +3327,86 @@ function initializeFamilyAssistant() {
   let fsSelectedDate = "";
   let fsFilterPerson = "Tous";
   let fsRecognition = null;
+  const fsPreferencesKey = "familyHub_screenPreferences_v1";
+  let fsPreferences = fsLoadPreferences();
+
+
+  function fsDefaultPreferences() {
+    return {theme:"light",textSize:"normal",weather:true,children:true,note:true};
+  }
+
+  function fsLoadPreferences() {
+    const defaults = fsDefaultPreferences();
+    try {
+      const stored = JSON.parse(localStorage.getItem("familyHub_screenPreferences_v1") || "null");
+      if (!stored || typeof stored !== "object") return defaults;
+      return {
+        theme:["light","dark","auto"].indexOf(stored.theme) >= 0 ? stored.theme : defaults.theme,
+        textSize:stored.textSize === "large" ? "large" : "normal",
+        weather:stored.weather !== false,children:stored.children !== false,note:stored.note !== false
+      };
+    } catch (error) { return defaults; }
+  }
+
+  function fsApplyTheme() {
+    const screen = fs("familyScreen");
+    if (!screen) return;
+    const hour = new Date().getHours();
+    const theme = fsPreferences.theme === "auto" ? (hour >= 20 || hour < 7 ? "dark" : "light") : fsPreferences.theme;
+    if (screen.getAttribute("data-fs-theme") !== theme) screen.setAttribute("data-fs-theme",theme);
+    screen.setAttribute("data-fs-text",fsPreferences.textSize);
+  }
+
+  function fsApplyPreferences() {
+    fsApplyTheme();
+    if (fs("fsWeather")) fs("fsWeather").hidden = !fsPreferences.weather;
+    if (fs("fsNoteCard")) fs("fsNoteCard").hidden = !fsPreferences.note;
+    fsRenderPeople();
+  }
+
+  function fsWritePreferences() {
+    try { localStorage.setItem(fsPreferencesKey,JSON.stringify(fsPreferences)); } catch (error) {}
+    fsApplyPreferences();
+    renderFamilyScreen();
+  }
+
+  function fsFillPreferences() {
+    fs("fsTheme").value = fsPreferences.theme;
+    fs("fsTextSize").value = fsPreferences.textSize;
+    fs("fsShowWeather").checked = fsPreferences.weather;
+    fs("fsShowChildren").checked = fsPreferences.children;
+    fs("fsShowNote").checked = fsPreferences.note;
+  }
+
+  function fsInitializePreferences() {
+    const button = fs("fsSettingsButton");
+    if (!button) return;
+    const panel = fs("fsSettingsPanel");
+    button.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      button.setAttribute("aria-expanded",panel.hidden ? "false" : "true");
+      if (!panel.hidden) {
+        fsFillPreferences();
+        if (fs("fsVoicePanel")) fs("fsVoicePanel").hidden = true;
+      }
+    });
+    fs("fsSettingsClose").addEventListener("click", () => {
+      panel.hidden = true;
+      button.setAttribute("aria-expanded","false");
+    });
+    ["fsTheme","fsTextSize","fsShowWeather","fsShowChildren","fsShowNote"].forEach(id => {
+      fs(id).addEventListener("change", () => {
+        fsPreferences = {theme:fs("fsTheme").value,textSize:fs("fsTextSize").value,weather:fs("fsShowWeather").checked,children:fs("fsShowChildren").checked,note:fs("fsShowNote").checked};
+        fsWritePreferences();
+      });
+    });
+    fs("fsResetPrefs").addEventListener("click", () => {
+      fsPreferences = fsDefaultPreferences();
+      fsFillPreferences();
+      fsWritePreferences();
+    });
+    fsFillPreferences();
+  }
 
   // Météo locale : coordonnées publiques de la commune, aucune géolocalisation de l'appareil.
   const fsWeatherUrl = "https://api.open-meteo.com/v1/forecast?latitude=48.00&longitude=-4.02&current=temperature_2m,weather_code&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=Europe%2FParis&forecast_days=1";
@@ -3372,7 +3460,7 @@ function initializeFamilyAssistant() {
   }
 
   function fsRefreshWeather() {
-    if (!fsActive || !fs("fsWeather") || fsWeatherLoading || Date.now() < fsWeatherNext) return;
+    if (!fsActive || !fs("fsWeather") || fs("fsWeather").hidden || fsWeatherLoading || Date.now() < fsWeatherNext) return;
     fsWeatherLoading = true;
     const request = new XMLHttpRequest();
     const finish = (ok) => {
@@ -3409,6 +3497,7 @@ function initializeFamilyAssistant() {
     if (active) {
       fsSelectedDate = localDateISO(new Date());
       fsFilterPerson = "Tous";
+      fsApplyPreferences();
       closeMenu();
       if (mobileMoreMenu) mobileMoreMenu.classList.remove("show");
       updateFamilyClock();
@@ -3425,6 +3514,7 @@ function initializeFamilyAssistant() {
 
   function updateFamilyClock() {
     if (!fsActive) return;
+    fsApplyTheme();
     const now = new Date();
     fs("fsClock").textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
     fs("fsDate").textContent = new Intl.DateTimeFormat("fr-FR", {
@@ -3524,6 +3614,7 @@ function initializeFamilyAssistant() {
 
 
 
+  let homeFilterPerson = "Tous";
   const fsPeople = [
     {name:"Tous",key:"all",fallback:"👪"},
     {name:"Grégory",key:"gregory",fallback:"👨"},
@@ -3532,6 +3623,42 @@ function initializeFamilyAssistant() {
     {name:"Jade",key:"jade",fallback:"👧"},
     {name:"Vaïko",key:"vaiko",fallback:"🐶"}
   ];
+
+
+  function homePersonMatches(item) {
+    if (homeFilterPerson === "Tous") return true;
+    const person = item && item.person || "Famille";
+    return person === homeFilterPerson || (person === "Les deux" && (homeFilterPerson === "Emma" || homeFilterPerson === "Jade"));
+  }
+
+  function renderHomePersonBar() {
+    const bar = document.getElementById("homePersonBar");
+    if (!bar) return;
+    if (!bar.querySelector("[data-home-person]")) {
+      bar.innerHTML = fsPeople.map(member => '<button type="button" class="home-person-filter" data-home-person="' +
+        escapeHTML(member.name) + '" aria-pressed="false">' + fsAvatarMarkup(member.name,false) +
+        '<span>' + escapeHTML(member.name) + '</span></button>').join("");
+    }
+    bar.querySelectorAll("[data-home-person]").forEach(button => {
+      const selected = button.dataset.homePerson === homeFilterPerson;
+      button.classList.toggle("selected",selected);
+      button.setAttribute("aria-pressed",selected ? "true" : "false");
+    });
+    const title = document.getElementById("homePrioritiesTitle");
+    if (title) title.textContent = homeFilterPerson === "Tous" ? "Les priorités du jour" : "Les priorités · " + homeFilterPerson;
+  }
+
+  function initializeHomeDashboard() {
+    const bar = document.getElementById("homePersonBar");
+    if (!bar) return;
+    bar.addEventListener("click", event => {
+      const button = event.target.closest("[data-home-person]");
+      if (!button || !fsPeople.some(member => member.name === button.dataset.homePerson)) return;
+      homeFilterPerson = button.dataset.homePerson;
+      renderDailyPriorities();
+      refreshFamilyAvatars();
+    });
+  }
 
   function fsAvatarMarkup(person, small) {
     const member = fsPeople.find(entry => entry.name === person) || fsPeople[0];
@@ -3646,8 +3773,10 @@ function initializeFamilyAssistant() {
       button.setAttribute("aria-pressed",selected ? "true" : "false");
     });
     const emma = fs("fsEmmaCard"), jade = fs("fsJadeCard");
-    if (emma) emma.hidden = fsFilterPerson !== "Tous" && fsFilterPerson !== "Emma";
-    if (jade) jade.hidden = fsFilterPerson !== "Tous" && fsFilterPerson !== "Jade";
+    if (emma) emma.hidden = !fsPreferences.children || (fsFilterPerson !== "Tous" && fsFilterPerson !== "Emma");
+    if (jade) jade.hidden = !fsPreferences.children || (fsFilterPerson !== "Tous" && fsFilterPerson !== "Jade");
+    const secondary = fs("fsSecondaryModules");
+    if (secondary) secondary.hidden = (!emma || emma.hidden) && (!jade || jade.hidden) && !fsPreferences.note;
   }
 
   function fsDatesFor(now) {
@@ -3850,6 +3979,7 @@ function initializeFamilyAssistant() {
 
   function initializeFamilyScreen() {
     if (!fs("familyScreen") || !fs("fsLaunch")) return;
+    fsInitializePreferences();
     fs("fsLaunch").addEventListener("click", () => setFamilyScreen(true, true));
     fs("fsExit").addEventListener("click", () => setFamilyScreen(false, true));
     if (fs("fsRetry")) fs("fsRetry").addEventListener("click", () => {
@@ -3941,10 +4071,10 @@ function initializeFamilyAssistant() {
 function renderAll() {
   // Un module d'affichage défaillant ne doit pas bloquer les autres ni Firebase.
   [
-    renderFamilyScreen, refreshFamilyAvatars, initializeFamilyAssistant, initializePushNotifications, initializeFamilyProfiles,
+    renderFamilyScreen, initializeFamilyAssistant, initializePushNotifications, initializeFamilyProfiles,
     initializeDogProfileForm, renderDogProfile, renderTasks, renderEvents, renderMonthlyCalendar,
     renderWeeklyCalendar, renderDailyPriorities, renderPlanning, renderShopping, renderBudget,
-    renderDashboardSummary, renderHouse, renderFamilyNotes, renderVehicles, renderChildren
+    renderDashboardSummary, renderHouse, renderFamilyNotes, renderVehicles, renderChildren, refreshFamilyAvatars
   ].forEach(render => {
     try { render(); } catch (error) { console.error("Family Hub affichage :", render.name, error); }
   });
@@ -4077,6 +4207,7 @@ button.textContent = "Notifications activées";
   // Une erreur dans un module d'affichage ne bloque donc plus le formulaire.
   hideApplication();
   initializeFamilyScreen();
+  initializeHomeDashboard();
   initializeFamilyAvatarImport();
   initializeAuthentication();
   renderAll();
