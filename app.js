@@ -92,6 +92,18 @@
   };
 }
 
+
+  function validFamilyAvatars(value) {
+    const result = {};
+    if (!value || typeof value !== "object" || Array.isArray(value)) return result;
+    ["gregory","marion","emma","jade","vaiko"].forEach(key => {
+      const url = value[key];
+      if (typeof url === "string" && url.length <= 90000 &&
+          /^data:image\/jpeg;base64,\/[a-zA-Z0-9+/]+={0,2}$/.test(url)) result[key] = url;
+    });
+    return result;
+  }
+
 function normalizeData(value) {
   const result = value && typeof value === "object"
     ? value
@@ -116,6 +128,7 @@ function normalizeData(value) {
     vehicleMaintenance: Array.isArray(result.vehicleMaintenance) ? result.vehicleMaintenance : [],
     childMissions: Array.isArray(result.childMissions) ? result.childMissions : [],
     childGoals: Array.isArray(result.childGoals) ? result.childGoals : [],
+    familyAvatars: validFamilyAvatars(result.familyAvatars),
     dogProfile: {
       ...defaults.dogProfile,
       ...(result.dogProfile && typeof result.dogProfile === "object"
@@ -3304,6 +3317,7 @@ function initializeFamilyAssistant() {
   let fsDay = "";
   let fsActive = false;
   let fsSelectedDate = "";
+  let fsFilterPerson = "Tous";
   let fsRecognition = null;
 
   // Météo locale : coordonnées publiques de la commune, aucune géolocalisation de l'appareil.
@@ -3394,6 +3408,7 @@ function initializeFamilyAssistant() {
     }
     if (active) {
       fsSelectedDate = localDateISO(new Date());
+      fsFilterPerson = "Tous";
       closeMenu();
       if (mobileMoreMenu) mobileMoreMenu.classList.remove("show");
       updateFamilyClock();
@@ -3439,7 +3454,8 @@ function initializeFamilyAssistant() {
         (item.done ? "true" : "false") + '" aria-label="' + (item.done ? "Rétablir " : "Cocher ") +
         escapeHTML(item.title || "") + '">' + (item.done ? "✓" : "") + '</button>' +
         '<div class="fs-row-body"><strong>' + escapeHTML(item.title || "") + '</strong>' +
-        (details ? '<small>' + escapeHTML(details) + '</small>' : '') + '</div></div>';
+        (details ? '<small>' + escapeHTML(details) + '</small>' : '') + '</div>' +
+        (collection === "tasks" && fs("fsPeople") ? fsAvatarMarkup(item.person,true) : "") + '</div>';
     }).join("");
   }
 
@@ -3507,6 +3523,133 @@ function initializeFamilyAssistant() {
   }
 
 
+
+  const fsPeople = [
+    {name:"Tous",key:"all",fallback:"👪"},
+    {name:"Grégory",key:"gregory",fallback:"👨"},
+    {name:"Marion",key:"marion",fallback:"👩"},
+    {name:"Emma",key:"emma",fallback:"👧"},
+    {name:"Jade",key:"jade",fallback:"👧"},
+    {name:"Vaïko",key:"vaiko",fallback:"🐶"}
+  ];
+
+  function fsAvatarMarkup(person, small) {
+    const member = fsPeople.find(entry => entry.name === person) || fsPeople[0];
+    return '<span class="fs-avatar fs-av-' + member.key + (small ? ' fs-avatar-small' : '') +
+      '" data-fs-avatar-key="' + member.key + '" aria-hidden="true"><span>' + member.fallback + '</span></span>';
+  }
+
+
+  // Les portraits sont stockés uniquement dans les données Firebase du compte familial.
+  function refreshFamilyAvatars() {
+    const authorized = currentUser && currentUser.uid === ADMIN_UID;
+    const avatars = authorized ? validFamilyAvatars(data.familyAvatars) : {};
+    document.querySelectorAll("[data-fs-avatar-key]").forEach(element => {
+      const key = element.dataset.fsAvatarKey;
+      const src = avatars[key];
+      let image = element.querySelector("img.family-avatar-image");
+      if (!src) {
+        if (image) { image.removeAttribute("src"); image.hidden = true; }
+        element.classList.remove("has-family-avatar");
+        return;
+      }
+      if (!image) {
+        image = document.createElement("img");
+        image.className = "family-avatar-image";
+        image.alt = "";
+        image.setAttribute("aria-hidden","true");
+        element.appendChild(image);
+      }
+      if (image.getAttribute("src") !== src) image.setAttribute("src",src);
+      image.hidden = false;
+      element.classList.add("has-family-avatar");
+    });
+    const importInput = fs("familyAvatarImport");
+    if (importInput) importInput.disabled = !(authorized && syncReady && userRef) || fsBusy;
+    const status = fs("familyAvatarStatus");
+    if (status && !status.dataset.importing) {
+      const count = Object.keys(avatars).length;
+      status.textContent = !syncReady ? "En attente de synchronisation." : count + "/5 avatars personnalisés.";
+    }
+  }
+
+  function initializeFamilyAvatarImport() {
+    const input = fs("familyAvatarImport"), status = fs("familyAvatarStatus");
+    if (!input || !status) return;
+    input.addEventListener("change", () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!syncReady || !currentUser || currentUser.uid !== ADMIN_UID || !userRef || fsBusy) {
+        status.textContent = "Connectez-vous et attendez la synchronisation.";
+        input.value = "";
+        return;
+      }
+      if (file.size > 500000) {
+        status.textContent = "Fichier trop volumineux.";
+        input.value = "";
+        return;
+      }
+      const ref = userRef;
+      const uid = currentUser.uid;
+      const reader = new FileReader();
+      status.dataset.importing = "1";
+      input.disabled = true;
+      status.textContent = "Lecture du fichier…";
+      const fail = message => {
+        status.textContent = message;
+        delete status.dataset.importing;
+        input.disabled = !syncReady;
+        input.value = "";
+      };
+      reader.onerror = () => fail("Impossible de lire le fichier.");
+      reader.onload = async () => {
+        try {
+          const pack = JSON.parse(String(reader.result));
+          const avatars = validFamilyAvatars(pack && pack.avatars);
+          if (!pack || pack.format !== "family-hub-avatars-v1" || Object.keys(avatars).length !== 5) throw new Error("Format invalide : cinq avatars sont nécessaires.");
+          if (!syncReady || !currentUser || currentUser.uid !== uid || userRef !== ref) throw new Error("Connexion interrompue.");
+          status.textContent = "Enregistrement des avatars…";
+          await ref.child("familyAvatars").set(avatars);
+          if (!currentUser || currentUser.uid !== uid || userRef !== ref) throw new Error("Connexion interrompue.");
+          data.familyAvatars = avatars;
+          localSave();
+          renderAll();
+          fail("Les cinq avatars sont enregistrés.");
+        } catch (error) {
+          console.error("Import avatars :",error);
+          fail("Import impossible. Vérifiez le fichier et la connexion.");
+        }
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  function fsPersonMatches(item) {
+    if (fsFilterPerson === "Tous") return true;
+    const person = item && item.person || "Famille";
+    if (person === fsFilterPerson) return true;
+    return person === "Les deux" && (fsFilterPerson === "Emma" || fsFilterPerson === "Jade");
+  }
+
+  function fsRenderPeople() {
+    const bar = fs("fsPeople");
+    if (!bar) return;
+    // Keep existing buttons so a data update does not steal focus or scroll.
+    if (!bar.querySelector("[data-fs-person]")) {
+      bar.innerHTML = fsPeople.map(member => '<button type="button" class="fs-person-filter" data-fs-person="' +
+        escapeHTML(member.name) + '" aria-pressed="false">' + fsAvatarMarkup(member.name,false) +
+        '<span class="fs-person-name">' + escapeHTML(member.name) + '</span></button>').join("");
+    }
+    bar.querySelectorAll("[data-fs-person]").forEach(button => {
+      const selected = button.dataset.fsPerson === fsFilterPerson;
+      button.classList.toggle("selected",selected);
+      button.setAttribute("aria-pressed",selected ? "true" : "false");
+    });
+    const emma = fs("fsEmmaCard"), jade = fs("fsJadeCard");
+    if (emma) emma.hidden = fsFilterPerson !== "Tous" && fsFilterPerson !== "Emma";
+    if (jade) jade.hidden = fsFilterPerson !== "Tous" && fsFilterPerson !== "Jade";
+  }
+
   function fsDatesFor(now) {
     return [0,1,2,3,4].map(offset => {
       const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
@@ -3547,6 +3690,7 @@ function initializeFamilyAssistant() {
   function renderFamilyScreen() {
     if (!fsActive) return;
     if (!fs("fsDates")) { renderFamilyScreenLegacy(); return; }
+    fsRenderPeople();
     const now = new Date(), days = fsDatesFor(now);
     if (!days.some(day => day.iso === fsSelectedDate)) fsSelectedDate = days[0].iso;
     fs("fsDates").innerHTML = days.map(day =>
@@ -3567,18 +3711,18 @@ function initializeFamilyAssistant() {
       ["fsTaskCount","fsEmmaPoints","fsJadePoints","fsEmmaGoals","fsJadeGoals"].forEach(id => fs(id).textContent = "");
     } else {
       try {
-        const events = getEventsBetween(fsSelectedDate,fsSelectedDate).sort((a,b) => Number(!!b.allDay)-Number(!!a.allDay) ||
+        const events = getEventsBetween(fsSelectedDate,fsSelectedDate).filter(fsPersonMatches).sort((a,b) => Number(!!b.allDay)-Number(!!a.allDay) ||
           String(a.startTime||"").localeCompare(String(b.startTime||"")));
         fs("fsEvents").innerHTML = events.length ? events.map(item => {
           const time = item.allDay ? "Journée" : item.startTime || "Libre";
           const detail = [item.person||"Famille",item.location||""].filter(Boolean).join(" · ");
           return '<div class="fs-row fs-person-event ' + escapeHTML(getPersonColorClass(item.person)) + '"><span class="fs-time">' +
             escapeHTML(time) + '</span><div class="fs-row-body"><strong>' + escapeHTML(item.title||"") +
-            '</strong><small>' + escapeHTML(detail) + '</small></div></div>';
+            '</strong><small>' + escapeHTML(detail) + '</small></div>' + fsAvatarMarkup(item.person,true) + '</div>';
         }).join("") : '<p class="fs-empty">Rien de prévu ce jour-là.</p>';
       } catch (error) { console.error(error); fs("fsEvents").innerHTML = '<p class="fs-empty">Agenda indisponible.</p>'; }
       try {
-        const pending = data.tasks.filter(item => item && !item.done).sort((a,b) =>
+        const pending = data.tasks.filter(item => item && !item.done && fsPersonMatches(item)).sort((a,b) =>
           String(a.date||"9999").localeCompare(String(b.date||"9999")));
         fs("fsTaskCount").textContent = "(" + pending.length + ")";
         fs("fsTasks").innerHTML = pending.length ? fsCheckRows(pending,"tasks") : '<p class="fs-empty">Tout est fait !</p>';
@@ -3598,6 +3742,7 @@ function initializeFamilyAssistant() {
     fs("familyScreen").querySelectorAll(".fs-add, .fs-check, .fs-form button, .fs-voice-form button").forEach(button => {
       button.disabled = !ready || fsBusy;
     });
+    refreshFamilyAvatars();
   }
 
   function fsOpenForm(id) {
@@ -3711,6 +3856,14 @@ function initializeFamilyAssistant() {
       if (currentUser && !syncReady && !fsBusy) startCloudSync(currentUser);
     });
     fs("familyScreen").addEventListener("click", event => {
+      const person = event.target.closest("[data-fs-person]");
+      if (person) {
+        if (fsPeople.some(member => member.name === person.dataset.fsPerson)) {
+          fsFilterPerson = person.dataset.fsPerson;
+          renderFamilyScreen();
+        }
+        return;
+      }
       const day = event.target.closest("[data-fs-date]");
       if (day) { fsSelectedDate = day.dataset.fsDate; fs("fsEventDate").value = fsSelectedDate; renderFamilyScreen(); return; }
       const opener = event.target.closest("[data-fs-form]");
@@ -3719,7 +3872,13 @@ function initializeFamilyAssistant() {
         const open = form.hidden;
         fs("familyScreen").querySelectorAll(".fs-form").forEach(item => { item.hidden = true; });
         form.hidden = !open;
-        if (open) { const field = form.querySelector("input,textarea"); if (field) field.focus(); }
+        if (open) {
+          if (fsFilterPerson !== "Tous") {
+            if (form.id === "fsEventForm") fs("fsEventPerson").value = fsFilterPerson;
+            if (form.id === "fsTaskForm") fs("fsTaskPerson").value = fsFilterPerson;
+          }
+          const field = form.querySelector("input,textarea"); if (field) field.focus();
+        }
         return;
       }
       const check = event.target.closest("[data-fs-collection]");
@@ -3782,7 +3941,7 @@ function initializeFamilyAssistant() {
 function renderAll() {
   // Un module d'affichage défaillant ne doit pas bloquer les autres ni Firebase.
   [
-    renderFamilyScreen, initializeFamilyAssistant, initializePushNotifications, initializeFamilyProfiles,
+    renderFamilyScreen, refreshFamilyAvatars, initializeFamilyAssistant, initializePushNotifications, initializeFamilyProfiles,
     initializeDogProfileForm, renderDogProfile, renderTasks, renderEvents, renderMonthlyCalendar,
     renderWeeklyCalendar, renderDailyPriorities, renderPlanning, renderShopping, renderBudget,
     renderDashboardSummary, renderHouse, renderFamilyNotes, renderVehicles, renderChildren
@@ -3918,6 +4077,7 @@ button.textContent = "Notifications activées";
   // Une erreur dans un module d'affichage ne bloque donc plus le formulaire.
   hideApplication();
   initializeFamilyScreen();
+  initializeFamilyAvatarImport();
   initializeAuthentication();
   renderAll();
 
