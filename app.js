@@ -1082,6 +1082,89 @@ try {
     });
   }
 
+
+  // Rappels déterministes : pas de réseau ni d'appel IA pour calculer le résumé.
+  const reminderExpanded = {home:false,screen:false};
+  function reminderTomorrow(today) {
+    const next = new Date(today+"T12:00:00"); next.setDate(next.getDate()+1); return localDateISO(next);
+  }
+  function buildFamilyReminders(today, matches) {
+    const tomorrow=reminderTomorrow(today), urgent=[], upcoming=[];
+    const push=(list, item, kind, rank, detail)=> {
+      if(!item || !item.title || !matches(item)) return;
+      list.push({title:String(item.title),person:item.person||"Famille",kind:kind,rank:rank,date:item.occurrenceDate||item.date||"",detail:detail||""});
+    };
+    (data.tasks||[]).forEach(item=>{
+      if(!item||item.done)return;
+      if(routineDateValid(item.date) && item.date<=today) push(urgent,item,"Tâche",item.date<today?0:1,item.date<today?"En retard":"Aujourd’hui");
+      else if(item.date===tomorrow) push(upcoming,item,"Tâche",1,"À faire demain");
+      else if(!item.date && item.priority==="high") push(urgent,item,"Tâche urgente",2,"Sans échéance");
+    });
+    schoolItems("schoolHomework").forEach(item=>{
+      if(item.done || !routineDateValid(item.date))return;
+      if(item.date<=today) push(urgent,item,"Devoir",item.date<today?0:1,item.date<today?"En retard":"À rendre aujourd’hui");
+      else if(item.date===tomorrow) push(upcoming,item,"Devoir",0,"À rendre demain");
+    });
+    (data.childMissions||[]).forEach(item=>{
+      if(!item||item.done||!routineDateValid(item.date))return;
+      if(item.date<=today) push(urgent,item,"Mission",item.date<today?0:1,item.date<today?"En retard":"Aujourd’hui");
+      else if(item.date===tomorrow) push(upcoming,item,"Mission",1,"À faire demain");
+    });
+    routineOccurrences(today).filter(item=>!item.done).forEach(item=>push(urgent,item,"Routine",3,"Aujourd’hui"));
+    routineOccurrences(tomorrow).filter(item=>!item.done).forEach(item=>push(upcoming,item,"Routine",4,"Demain"));
+    getEventsBetween(tomorrow,tomorrow).forEach(item=>push(upcoming,item,"Agenda",2,item.allDay?"Toute la journée":item.startTime||"Horaire libre"));
+    schoolItems("schoolLessons").filter(item=>schoolOccurs(item,tomorrow)).forEach(item=>push(upcoming,item,"École",3,item.startTime||""));
+    const sort=(a,b)=>a.rank-b.rank || a.date.localeCompare(b.date) || a.detail.localeCompare(b.detail) || a.title.localeCompare(b.title);
+    return {today:today,tomorrow:tomorrow,urgent:urgent.sort(sort),upcoming:upcoming.sort(sort)};
+  }
+  function reminderAccess() {
+    return !!(currentUser && currentUser.uid===ADMIN_UID && ((syncReady && userRef)||localDataAvailable));
+  }
+  function renderReminderPanel(mode) {
+    const id=mode==="screen"?"fsReminders":"homeReminders";
+    const container=fs(id); if(!container)return;
+    const assistantButton=fs("homeReminderAssistant");
+    if(!reminderAccess()) {
+      container.innerHTML='<p class="reminder-empty">En attente des données familiales…</p>';
+      if(mode==="home"&&assistantButton)assistantButton.disabled=true;
+      return;
+    }
+    const result=buildFamilyReminders(localDateISO(new Date()), mode==="screen"?fsPersonMatches:homePersonMatches);
+    const expanded=reminderExpanded[mode], limit=3;
+    const group=(title,items,empty)=>'<div class="reminder-group"><div class="reminder-group-head"><h3>'+title+'</h3><span>'+items.length+'</span></div>'+
+      (items.length?(expanded?items:items.slice(0,limit)).map(item=>'<div class="reminder-row'+(item.rank===0&&item.detail==="En retard"?' reminder-late':'')+'">'+
+        fsAvatarMarkup(item.person,true)+'<div class="reminder-copy"><strong>'+escapeHTML(item.title)+'</strong><small>'+escapeHTML(item.kind+' · '+item.person+(item.detail?' · '+item.detail:''))+'</small></div></div>').join(""):'<p class="reminder-empty">'+empty+'</p>')+'</div>';
+    const overflow=Math.max(0,result.urgent.length-limit)+Math.max(0,result.upcoming.length-limit);
+    container.innerHTML='<div class="reminder-columns">'+group("À ne pas oublier",result.urgent,"Aucun rappel prioritaire.")+
+      group("Demain",result.upcoming,"Rien de renseigné pour demain.")+'</div>'+
+      (overflow?'<button type="button" class="reminder-more" data-reminder-expand="'+mode+'" aria-expanded="'+(expanded?"true":"false")+'">'+(expanded?"Voir moins":"Voir les "+overflow+" autres rappels")+'</button>':'');
+    if(mode==="home"&&assistantButton)assistantButton.disabled=!syncReady||!userRef||(!result.urgent.length&&!result.upcoming.length);
+  }
+  function renderHomeReminders() {renderReminderPanel("home");}
+  function initializeReminders() {
+    document.addEventListener("click",event=>{
+      const button=event.target.closest("[data-reminder-expand]");
+      if(!button)return;
+      const mode=button.dataset.reminderExpand;
+      if(mode!=="home"&&mode!=="screen")return;
+      reminderExpanded[mode]=!reminderExpanded[mode];renderReminderPanel(mode);refreshFamilyAvatars();
+      const next=document.querySelector('[data-reminder-expand="'+mode+'"]');if(next)next.focus();
+    });
+    const button=fs("homeReminderAssistant");if(!button)return;
+    button.addEventListener("click",()=>{
+      if(!reminderAccess()||!syncReady||!userRef)return;
+      const input=fs("familyAssistantInput"),status=fs("familyAssistantStatus");
+      if(!input)return;
+      const result=buildFamilyReminders(localDateISO(new Date()),homePersonMatches);
+      const lines=(label,items)=>items.slice(0,8).map(item=>label+" : "+item.title.slice(0,110)+" ("+item.kind+", "+item.person+", "+item.detail+")");
+      const details=lines("Aujourd’hui",result.urgent).concat(lines("Demain",result.upcoming));
+      showPage("assistant");
+      if(input.value.trim()) {if(status)status.textContent="Votre question précédente est toujours présente. Elle n’a pas été remplacée.";return;}
+      input.value=("À partir de ces rappels ("+result.today+" / "+result.tomorrow+"), propose une courte liste de préparation pour demain. Ne suppose pas de matériel ou d’obligation non renseignée ; distingue les suggestions des faits.\n"+details.join("\n")).slice(0,1900);
+      if(status)status.textContent="Brouillon préparé. Vérifiez le contenu avant de l’envoyer à l’assistant.";
+    });
+  }
+
   function initializeRoutines() {
     document.addEventListener("click", event => {
       const button = event.target.closest("[data-routine-action]");
@@ -3031,6 +3114,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
     const footer = document.getElementById("priorityFooter");
     if (!eventsContainer || !tasksContainer || !footer) return;
     renderHomePersonBar();
+    try {renderHomeReminders();} catch(error) {console.error('Rappels :',error);}
     const todayISO = localDateISO(new Date());
     const todayEvents = getEventsBetween(todayISO, todayISO)
       .filter(homePersonMatches)
@@ -3607,7 +3691,7 @@ function initializeFamilyAssistant() {
 
 
   function fsDefaultPreferences() {
-    return {theme:"light",textSize:"normal",weather:true,children:true,note:true};
+    return {theme:"light",textSize:"normal",weather:true,children:true,note:true,reminders:true};
   }
 
   function fsLoadPreferences() {
@@ -3618,7 +3702,7 @@ function initializeFamilyAssistant() {
       return {
         theme:["light","dark","auto"].indexOf(stored.theme) >= 0 ? stored.theme : defaults.theme,
         textSize:stored.textSize === "large" ? "large" : "normal",
-        weather:stored.weather !== false,children:stored.children !== false,note:stored.note !== false
+        weather:stored.weather !== false,children:stored.children !== false,note:stored.note !== false,reminders:stored.reminders !== false
       };
     } catch (error) { return defaults; }
   }
@@ -3636,6 +3720,7 @@ function initializeFamilyAssistant() {
     fsApplyTheme();
     if (fs("fsWeather")) fs("fsWeather").hidden = !fsPreferences.weather;
     if (fs("fsNoteCard")) fs("fsNoteCard").hidden = !fsPreferences.note;
+    if (fs("fsReminderCard")) fs("fsReminderCard").hidden = !fsPreferences.reminders;
     fsRenderPeople();
   }
 
@@ -3651,6 +3736,7 @@ function initializeFamilyAssistant() {
     fs("fsShowWeather").checked = fsPreferences.weather;
     fs("fsShowChildren").checked = fsPreferences.children;
     fs("fsShowNote").checked = fsPreferences.note;
+    if(fs("fsShowReminders")) fs("fsShowReminders").checked=fsPreferences.reminders;
   }
 
   function fsInitializePreferences() {
@@ -3669,9 +3755,10 @@ function initializeFamilyAssistant() {
       panel.hidden = true;
       button.setAttribute("aria-expanded","false");
     });
-    ["fsTheme","fsTextSize","fsShowWeather","fsShowChildren","fsShowNote"].forEach(id => {
+    ["fsTheme","fsTextSize","fsShowWeather","fsShowChildren","fsShowNote","fsShowReminders"].forEach(id => {
+      if(!fs(id))return;
       fs(id).addEventListener("change", () => {
-        fsPreferences = {theme:fs("fsTheme").value,textSize:fs("fsTextSize").value,weather:fs("fsShowWeather").checked,children:fs("fsShowChildren").checked,note:fs("fsShowNote").checked};
+        fsPreferences = {theme:fs("fsTheme").value,textSize:fs("fsTextSize").value,weather:fs("fsShowWeather").checked,children:fs("fsShowChildren").checked,note:fs("fsShowNote").checked,reminders:!fs("fsShowReminders")||fs("fsShowReminders").checked};
         fsWritePreferences();
       });
     });
@@ -4110,6 +4197,7 @@ function initializeFamilyAssistant() {
       (syncIssue || "Connexion aux données…") + (cached ? " · Copie locale, lecture seule" : "");
     if (fs("fsRetry")) fs("fsRetry").hidden = !syncIssue || ready;
     const fallback = '<p class="fs-empty">' + escapeHTML(syncIssue || "Chargement…") + '</p>';
+    try {renderReminderPanel("screen");} catch(error) {console.error("Rappels :",error);}
     if (!ready && !cached) {
       ["fsEvents","fsTasks","fsEmmaMissions","fsJadeMissions","fsNote","fsEmmaSchool","fsJadeSchool"].forEach(id => { if(fs(id)) fs(id).innerHTML = fallback; });
       ["fsTaskCount","fsEmmaPoints","fsJadePoints","fsEmmaGoals","fsJadeGoals"].forEach(id => fs(id).textContent = "");
@@ -4492,6 +4580,7 @@ button.textContent = "Notifications activées";
   initializeFamilyScreen();
   initializeRoutines();
   initializeSchool();
+  initializeReminders();
   initializeHomeDashboard();
   initializeFamilyAvatarImport();
   initializeAuthentication();
