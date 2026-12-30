@@ -3289,6 +3289,84 @@ function initializeFamilyAssistant() {
   let fsDay = "";
   let fsActive = false;
 
+  // Météo locale : coordonnées publiques de la commune, aucune géolocalisation de l'appareil.
+  const fsWeatherUrl = "https://api.open-meteo.com/v1/forecast?latitude=48.00&longitude=-4.02&current=temperature_2m,weather_code&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=Europe%2FParis&forecast_days=1";
+  let fsWeatherNext = 0;
+  let fsWeatherLoading = false;
+  let fsWeatherReading = null;
+
+  function fsWeatherCondition(code) {
+    if (code === 0) return ["☀️", "Ciel dégagé"];
+    if (code === 1 || code === 2) return ["🌤", "Quelques nuages"];
+    if (code === 3) return ["☁️", "Couvert"];
+    if (code === 45 || code === 48) return ["🌫", "Brouillard"];
+    if ([51,53,55,56,57].indexOf(code) !== -1) return ["🌦", "Bruine"];
+    if ([61,63,65,66,67,80,81,82].indexOf(code) !== -1) return ["🌧", "Pluie"];
+    if ([71,73,75,77,85,86].indexOf(code) !== -1) return ["❄️", "Neige"];
+    if ([95,96,99].indexOf(code) !== -1) return ["⛈", "Orage"];
+    return ["🌡", "Conditions indisponibles"];
+  }
+
+  function fsParseWeather(payload) {
+    if (!payload || !payload.current || !payload.daily) throw new Error("Prévisions indisponibles");
+    const now = payload.current;
+    const daily = payload.daily;
+    const min = daily.temperature_2m_min && daily.temperature_2m_min[0];
+    const max = daily.temperature_2m_max && daily.temperature_2m_max[0];
+    const rain = daily.precipitation_probability_max && daily.precipitation_probability_max[0];
+    const code = now.weather_code;
+    if (![now.temperature_2m, min, max, rain, code].every(value => typeof value === "number" && Number.isFinite(value)) ||
+      typeof now.time !== "string" || !daily.time || typeof daily.time[0] !== "string") {
+      throw new Error("Données météo incomplètes");
+    }
+    return {temp:Math.round(now.temperature_2m),min:Math.round(min),max:Math.round(max),rain:Math.round(rain),
+      condition:fsWeatherCondition(code),time:now.time,day:daily.time[0]};
+  }
+
+  function fsDisplayWeather(reading, stale) {
+    if (!fs("fsWeather")) return;
+    if (!reading) {
+      fs("fsWeatherTemp").textContent = "—";
+      fs("fsWeatherCondition").textContent = "Météo indisponible";
+      fs("fsWeatherDetail").textContent = "Nouvelle tentative dans 5 min";
+      fs("fsWeatherMeta").textContent = "Open-Meteo";
+      return;
+    }
+    fs("fsWeatherIcon").textContent = reading.condition[0];
+    fs("fsWeatherTemp").textContent = reading.temp + "°";
+    fs("fsWeatherCondition").textContent = reading.condition[1];
+    fs("fsWeatherDetail").textContent = "Min " + reading.min + "° · Max " + reading.max + "° · Précip. " + reading.rain + "%";
+    const timestamp = reading.time.replace("T", " ");
+    fs("fsWeatherMeta").textContent = (stale ? "Non actualisée · " : "") + timestamp + " · Open-Meteo";
+  }
+
+  function fsRefreshWeather() {
+    if (!fsActive || !fs("fsWeather") || fsWeatherLoading || Date.now() < fsWeatherNext) return;
+    fsWeatherLoading = true;
+    const request = new XMLHttpRequest();
+    const finish = (ok) => {
+      if (!fsWeatherLoading) return;
+      fsWeatherLoading = false;
+      fsWeatherNext = Date.now() + (ok ? 30 : 5) * 60000;
+      fsDisplayWeather(fsWeatherReading, !ok);
+    };
+    request.onload = () => {
+      try {
+        if (request.status !== 200) throw new Error("HTTP " + request.status);
+        fsWeatherReading = fsParseWeather(JSON.parse(request.responseText));
+        finish(true);
+      } catch (error) { finish(false); }
+    };
+    request.onerror = () => finish(false);
+    request.ontimeout = () => finish(false);
+    request.onabort = () => finish(false);
+    try {
+      request.open("GET", fsWeatherUrl, true);
+      request.timeout = 12000;
+      request.send();
+    } catch (error) { finish(false); }
+  }
+
   function setFamilyScreen(active, remember) {
     if (!fs("familyScreen")) return;
     fsActive = active;
@@ -3323,8 +3401,10 @@ function initializeFamilyAssistant() {
     if (day !== fsDay) {
       fsDay = day;
       fs("fsEventDate").value = day;
+      fsWeatherNext = 0;
       renderFamilyScreen();
     }
+    fsRefreshWeather();
   }
 
   function fsCheckRows(items, collection) {
@@ -3372,7 +3452,7 @@ function initializeFamilyAssistant() {
         last = day;
         const time = item.allDay ? "Journée" : item.startTime || "Libre";
         const detail = [item.person || "Famille", item.location || ""].filter(Boolean).join(" · ");
-        return heading + '<div class="fs-row"><span class="fs-time">' + escapeHTML(time) +
+        return heading + '<div class="fs-row fs-person-event ' + escapeHTML(getPersonColorClass(item.person)) + '"><span class="fs-time">' + escapeHTML(time) +
           '</span><div class="fs-row-body"><strong>' + escapeHTML(item.title || "") +
           '</strong><small>' + escapeHTML(detail) + '</small></div></div>';
       }).join("") : '<p class="fs-empty">Rien de prévu dans les 7 prochains jours.</p>';
