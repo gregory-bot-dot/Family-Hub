@@ -3303,6 +3303,8 @@ function initializeFamilyAssistant() {
   let fsBusy = false;
   let fsDay = "";
   let fsActive = false;
+  let fsSelectedDate = "";
+  let fsRecognition = null;
 
   // Météo locale : coordonnées publiques de la commune, aucune géolocalisation de l'appareil.
   const fsWeatherUrl = "https://api.open-meteo.com/v1/forecast?latitude=48.00&longitude=-4.02&current=temperature_2m,weather_code&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=Europe%2FParis&forecast_days=1";
@@ -3391,6 +3393,7 @@ function initializeFamilyAssistant() {
       try { localStorage.setItem(familyScreenKey, active ? "1" : "0"); } catch (error) {}
     }
     if (active) {
+      fsSelectedDate = localDateISO(new Date());
       closeMenu();
       if (mobileMoreMenu) mobileMoreMenu.classList.remove("show");
       updateFamilyClock();
@@ -3415,6 +3418,7 @@ function initializeFamilyAssistant() {
     const day = localDateISO(now);
     if (day !== fsDay) {
       fsDay = day;
+      fsSelectedDate = day;
       fs("fsEventDate").value = day;
       fsWeatherNext = 0;
       renderFamilyScreen();
@@ -3439,7 +3443,7 @@ function initializeFamilyAssistant() {
     }).join("");
   }
 
-  function renderFamilyScreen() {
+  function renderFamilyScreenLegacy() {
     if (!fsActive) return;
     const ready = !!(syncReady && currentUser && currentUser.uid === ADMIN_UID && userRef);
     const cached = !ready && localDataAvailable && currentUser && currentUser.uid === ADMIN_UID;
@@ -3502,10 +3506,176 @@ function initializeFamilyAssistant() {
     });
   }
 
+
+  function fsDatesFor(now) {
+    return [0,1,2,3,4].map(offset => {
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
+      return {iso:localDateISO(day),number:day.getDate(),
+        month:new Intl.DateTimeFormat("fr-FR",{month:"short"}).format(day),
+        weekday:offset === 0 ? "Aujourd’hui" : new Intl.DateTimeFormat("fr-FR",{weekday:"short"}).format(day)};
+    });
+  }
+
+  function fsSafeDate(value) {
+    if (!value) return "";
+    try { return formatDate(value); } catch (error) { return ""; }
+  }
+
+  function fsRenderChild(person) {
+    const prefix = person === "Emma" ? "fsEmma" : "fsJade";
+    const missions = data.childMissions.filter(item => item && (item.person === person || item.person === "Les deux"));
+    const points = missions.filter(item => item.done).reduce((sum,item) => sum + (Number(item.points) || 0),0);
+    fs(prefix+"Points").textContent = "★ " + points + " pts";
+    const today = localDateISO(new Date());
+    const visible = missions.filter(item => !item.date || item.date <= today).sort((a,b) => Number(!!a.done)-Number(!!b.done));
+    fs(prefix+"Missions").innerHTML = visible.length ? visible.map(item =>
+      '<div class="fs-row' + (item.done ? ' fs-done' : '') + '">' +
+      '<button class="fs-check" type="button" data-fs-collection="childMissions" data-fs-id="' + escapeHTML(item.id) +
+      '" data-fs-done="' + (item.done?"1":"0") + '" aria-pressed="' + (item.done?"true":"false") + '" aria-label="' +
+      escapeHTML((item.done?"Rétablir ":"Valider ")+(item.title||"")) + '">' + (item.done?"✓":"") + '</button>' +
+      '<div class="fs-row-body"><strong>' + escapeHTML(item.title||"") + '</strong><small>' +
+      escapeHTML((Number(item.points)||0) + " pts" + (item.person === "Les deux" ? " · Mission commune" : "")) + '</small></div></div>'
+    ).join("") : '<p class="fs-empty">Aucune mission pour aujourd’hui.</p>';
+    const goals = data.childGoals.filter(item => item && (item.person === person || item.person === "Les deux"));
+    fs(prefix+"Goals").innerHTML = goals.length ? goals.map(goal => {
+      const target = Math.max(1,Number(goal.points)||1), progress = Math.max(0,Math.min(100,Math.round(points/target*100)));
+      return '<div class="fs-goal"><small>' + escapeHTML(goal.title||"Objectif") + ' · ' + points + '/' + target + ' pts</small>' +
+        '<div class="fs-progress" role="progressbar" aria-valuenow="' + progress + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progression"><span style="width:' + progress + '%"></span></div></div>';
+    }).join("") : "";
+  }
+
+  function renderFamilyScreen() {
+    if (!fsActive) return;
+    if (!fs("fsDates")) { renderFamilyScreenLegacy(); return; }
+    const now = new Date(), days = fsDatesFor(now);
+    if (!days.some(day => day.iso === fsSelectedDate)) fsSelectedDate = days[0].iso;
+    fs("fsDates").innerHTML = days.map(day =>
+      '<button type="button" class="fs-date-tile' + (day.iso === fsSelectedDate ? ' selected' : '') + '" data-fs-date="' +
+      day.iso + '" aria-pressed="' + (day.iso === fsSelectedDate ? "true":"false") + '"><span>' + escapeHTML(day.weekday) +
+      '</span><strong>' + day.number + '</strong><small>' + escapeHTML(day.month) + '</small></button>'
+    ).join("");
+    fs("fsAgendaLabel").textContent = fsSelectedDate === days[0].iso ? "Aujourd’hui" :
+      formatDate(fsSelectedDate,{weekday:"long",day:"numeric",month:"long"});
+    const ready = !!(syncReady && currentUser && currentUser.uid === ADMIN_UID && userRef);
+    const cached = !ready && localDataAvailable && currentUser && currentUser.uid === ADMIN_UID;
+    fs("fsStatus").textContent = ready ? (fsBusy ? "Enregistrement…" : "Données familiales") :
+      (syncIssue || "Connexion aux données…") + (cached ? " · Copie locale, lecture seule" : "");
+    if (fs("fsRetry")) fs("fsRetry").hidden = !syncIssue || ready;
+    const fallback = '<p class="fs-empty">' + escapeHTML(syncIssue || "Chargement…") + '</p>';
+    if (!ready && !cached) {
+      ["fsEvents","fsTasks","fsEmmaMissions","fsJadeMissions","fsNote"].forEach(id => fs(id).innerHTML = fallback);
+      ["fsTaskCount","fsEmmaPoints","fsJadePoints","fsEmmaGoals","fsJadeGoals"].forEach(id => fs(id).textContent = "");
+    } else {
+      try {
+        const events = getEventsBetween(fsSelectedDate,fsSelectedDate).sort((a,b) => Number(!!b.allDay)-Number(!!a.allDay) ||
+          String(a.startTime||"").localeCompare(String(b.startTime||"")));
+        fs("fsEvents").innerHTML = events.length ? events.map(item => {
+          const time = item.allDay ? "Journée" : item.startTime || "Libre";
+          const detail = [item.person||"Famille",item.location||""].filter(Boolean).join(" · ");
+          return '<div class="fs-row fs-person-event ' + escapeHTML(getPersonColorClass(item.person)) + '"><span class="fs-time">' +
+            escapeHTML(time) + '</span><div class="fs-row-body"><strong>' + escapeHTML(item.title||"") +
+            '</strong><small>' + escapeHTML(detail) + '</small></div></div>';
+        }).join("") : '<p class="fs-empty">Rien de prévu ce jour-là.</p>';
+      } catch (error) { console.error(error); fs("fsEvents").innerHTML = '<p class="fs-empty">Agenda indisponible.</p>'; }
+      try {
+        const pending = data.tasks.filter(item => item && !item.done).sort((a,b) =>
+          String(a.date||"9999").localeCompare(String(b.date||"9999")));
+        fs("fsTaskCount").textContent = "(" + pending.length + ")";
+        fs("fsTasks").innerHTML = pending.length ? fsCheckRows(pending,"tasks") : '<p class="fs-empty">Tout est fait !</p>';
+      } catch (error) { console.error(error); fs("fsTasks").innerHTML = '<p class="fs-empty">Tâches indisponibles.</p>'; }
+      ["Emma","Jade"].forEach(person => {
+        try { fsRenderChild(person); } catch (error) {
+          console.error(error); fs(person === "Emma" ? "fsEmmaMissions" : "fsJadeMissions").innerHTML = '<p class="fs-empty">Missions indisponibles.</p>';
+        }
+      });
+      // Seules les notes volontairement publiées dans cette catégorie sont visibles.
+      try {
+        const note = data.familyNotes.find(item => item && item.category === "Écran familial");
+        fs("fsNote").innerHTML = note ? '<p class="fs-message">' + escapeHTML(note.content||"") +
+          '</p><small>' + escapeHTML(fsSafeDate(note.date)) + '</small>' : '<p class="fs-empty">Aucun mot publié.</p>';
+      } catch (error) { console.error(error); fs("fsNote").innerHTML = '<p class="fs-empty">Mot indisponible.</p>'; }
+    }
+    fs("familyScreen").querySelectorAll(".fs-add, .fs-check, .fs-form button, .fs-voice-form button").forEach(button => {
+      button.disabled = !ready || fsBusy;
+    });
+  }
+
+  function fsOpenForm(id) {
+    fs("familyScreen").querySelectorAll(".fs-form").forEach(item => { item.hidden = true; });
+    fs(id).hidden = false;
+  }
+
+  function fsPrepareVoice(text, kind) {
+    const lower = text.toLocaleLowerCase("fr-FR");
+    if (kind === "auto") {
+      if (/^(mot|message|laisse|laisser|écris|ecris)/i.test(lower) || /\b(mot de la famille|message familial)\b/i.test(lower)) kind = "note";
+      else if (/\b(rendez-vous|rdv|réunion|anniversaire|match|danse|médecin|dentiste|événement)\b/i.test(lower)) kind = "events";
+      else if (/^note\b/i.test(lower) && !/\b(demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/i.test(lower)) kind = "note";
+      else if (/\b(tâche|tache|préparer|preparer|ranger|nettoyer|rappeler|il faut)\b/i.test(lower)) kind = "tasks";
+      else kind = "events";
+    }
+    if (kind === "note") {
+      fsOpenForm("fsNoteForm");
+      fs("fsNoteContent").value = text;
+    } else {
+      const clean = text.replace(/^(ajoute[r]?|crée[r]?|cree[r]?|programme[r]?|note[r]?)\s+(une?\s+)?(tâche|tache|événement|evenement)?\s*/i,"").trim() || text;
+      const parsed = parseVoicePlanning(clean.replace(/’/g,"'").replace(/\b(après-demain|demain)\b/gi, match => match.toLowerCase()));
+      if (kind === "tasks") {
+        fsOpenForm("fsTaskForm");
+        fs("fsTaskTitle").value = parsed.title;
+        fs("fsTaskPerson").value = parsed.person;
+        fs("fsTaskDate").value = /\b(aujourd'hui|demain|après-demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b|\d{1,2}[\/-]\d{1,2}/i.test(clean.replace(/’/g,"'")) ? parsed.date : "";
+      } else {
+        fsOpenForm("fsEventForm");
+        fs("fsEventTitle").value = parsed.title;
+        fs("fsEventDate").value = parsed.date;
+        fs("fsEventTime").value = parsed.startTime;
+        fs("fsEventPerson").value = parsed.person;
+        if (fs("fsEventLocation")) fs("fsEventLocation").value = parsed.location || "";
+      }
+    }
+    fs("fsVoicePanel").hidden = true;
+    fs("fsFeedback").textContent = "Vérifiez les informations, puis enregistrez.";
+  }
+
+  function fsOpenVoice() {
+    fs("fsVoicePanel").hidden = false;
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const status = fs("fsVoiceStatus");
+    if (!Speech) {
+      status.textContent = "Utilisez le micro du clavier, s’il est disponible, ou écrivez votre directive.";
+      fs("fsVoiceText").focus();
+      return;
+    }
+    try {
+      if (fsRecognition) fsRecognition.abort();
+      fsRecognition = new Speech();
+      fsRecognition.lang = "fr-FR";
+      fsRecognition.continuous = false;
+      fsRecognition.interimResults = false;
+      status.textContent = "Je vous écoute…";
+      fsRecognition.onresult = event => {
+        fs("fsVoiceText").value = event.results[0][0].transcript.trim();
+        status.textContent = "Vérifiez la transcription, puis appuyez sur Préparer.";
+      };
+      fsRecognition.onerror = () => {
+        status.textContent = "Micro indisponible. Utilisez le clavier ou sa dictée.";
+        fs("fsVoiceText").focus();
+      };
+      fsRecognition.onend = () => {
+        if (status.textContent === "Je vous écoute…") status.textContent = "Dictez au clavier ou écrivez votre directive.";
+      };
+      fsRecognition.start();
+    } catch (error) {
+      status.textContent = "Micro indisponible. Utilisez le clavier ou sa dictée.";
+      fs("fsVoiceText").focus();
+    }
+  }
+
   // Les actions de cet écran n'écrivent que la collection concernée.
   async function fsMutate(collection, change, message) {
     if (fsBusy || !syncReady || !currentUser || currentUser.uid !== ADMIN_UID || !userRef) return false;
-    if (["tasks", "events", "shopping"].indexOf(collection) === -1) return false;
+    if (["tasks", "events", "shopping", "childMissions", "familyNotes"].indexOf(collection) === -1) return false;
     fsBusy = true;
     fs("fsFeedback").textContent = "Enregistrement en cours…";
     renderFamilyScreen();
@@ -3541,13 +3711,15 @@ function initializeFamilyAssistant() {
       if (currentUser && !syncReady && !fsBusy) startCloudSync(currentUser);
     });
     fs("familyScreen").addEventListener("click", event => {
+      const day = event.target.closest("[data-fs-date]");
+      if (day) { fsSelectedDate = day.dataset.fsDate; fs("fsEventDate").value = fsSelectedDate; renderFamilyScreen(); return; }
       const opener = event.target.closest("[data-fs-form]");
       if (opener) {
         const form = fs(opener.dataset.fsForm);
         const open = form.hidden;
         fs("familyScreen").querySelectorAll(".fs-form").forEach(item => { item.hidden = true; });
         form.hidden = !open;
-        if (open) form.querySelector("input").focus();
+        if (open) { const field = form.querySelector("input,textarea"); if (field) field.focus(); }
         return;
       }
       const check = event.target.closest("[data-fs-collection]");
@@ -3571,7 +3743,7 @@ function initializeFamilyAssistant() {
         event.target.reset(); event.target.hidden = true;
       }
     });
-    fs("fsShoppingForm").addEventListener("submit", async event => {
+    if (fs("fsShoppingForm")) fs("fsShoppingForm").addEventListener("submit", async event => {
       event.preventDefault();
       const title = fs("fsShoppingTitle").value.trim();
       if (!title) return;
@@ -3580,15 +3752,27 @@ function initializeFamilyAssistant() {
         event.target.reset(); event.target.hidden = true;
       }
     });
+    if (fs("fsNoteForm")) fs("fsNoteForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const content = fs("fsNoteContent").value.trim();
+      if (!content) return;
+      const item = {id:makeId(),title:"Mot de la famille",content:content,category:"Écran familial",date:localDateISO(new Date())};
+      if (await fsMutate("familyNotes", items => { items.unshift(item); return items; }, "Mot publié.")) { event.target.reset(); event.target.hidden = true; }
+    });
+    if (fs("fsMic")) {
+      fs("fsMic").addEventListener("click", fsOpenVoice);
+      fs("fsVoiceClose").addEventListener("click", () => { if (fsRecognition) fsRecognition.abort(); fs("fsVoicePanel").hidden = true; });
+      fs("fsVoiceForm").addEventListener("submit", event => { event.preventDefault(); const text = fs("fsVoiceText").value.trim(); if (text) fsPrepareVoice(text,fs("fsVoiceKind").value); });
+    }
     fs("fsEventForm").addEventListener("submit", async event => {
       event.preventDefault();
       const title = fs("fsEventTitle").value.trim();
       const date = fs("fsEventDate").value;
       const time = fs("fsEventTime").value;
       if (!title || !date) return;
-      const item = {id:makeId(),title:title,date:date,person:fs("fsEventPerson").value,allDay:!time,startTime:time,endTime:"",location:"",notes:"",recurrence:"none",recurrenceEnd:""};
+      const item = {id:makeId(),title:title,date:date,person:fs("fsEventPerson").value,allDay:!time,startTime:time,endTime:"",location:fs("fsEventLocation") ? fs("fsEventLocation").value.trim() : "",notes:"",recurrence:"none",recurrenceEnd:""};
       if (await fsMutate("events", items => { items.push(item); return items; }, "Événement ajouté.")) {
-        event.target.reset(); fs("fsEventDate").value = localDateISO(new Date()); event.target.hidden = true;
+        event.target.reset(); fs("fsEventDate").value = fsSelectedDate || localDateISO(new Date()); event.target.hidden = true;
       }
     });
     setInterval(updateFamilyClock, 1000);
