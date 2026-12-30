@@ -1039,11 +1039,12 @@ try {
       [lessons,homework,tasks].forEach(el => {if(el) el.innerHTML='<p class="empty-state">Connectez-vous.</p>';}); return;
     }
     const disabled=routineButtonsDisabled()?' disabled':'';
-    const all=schoolItems("schoolLessons").sort((a,b)=>a.person.localeCompare(b.person)||((Number(a.weekday)+6)%7)-((Number(b.weekday)+6)%7)||String(a.startTime).localeCompare(String(b.startTime)));
+    const all=schoolItems("schoolLessons").filter(childMatches).sort((a,b)=>a.person.localeCompare(b.person)||((Number(a.weekday)+6)%7)-((Number(b.weekday)+6)%7)||String(a.startTime).localeCompare(String(b.startTime)));
     if(lessons) lessons.innerHTML=all.length?all.map(item => '<div class="item-row school-lesson-row"><div class="item-main"><strong>'+escapeHTML(item.title)+'</strong><small>'+escapeHTML(item.person+' · '+schoolDays[item.weekday]+' · '+item.startTime+'–'+item.endTime+(item.paused?' · Suspendu':'')+(item.endDate?' · Jusqu’au '+fsSafeDate(item.endDate):''))+'</small></div>'+
       fsAvatarMarkup(item.person,true)+'<button type="button" class="school-pause" data-school-action="lesson" data-school-id="'+escapeHTML(item.id)+'" data-school-value="'+(item.paused?'0':'1')+'"'+disabled+'>'+(item.paused?'Reprendre':'Suspendre')+'</button></div>').join(""):'<p class="empty-state">Ajoutez les cours et activités scolaires récurrentes.</p>';
     const work=schoolItems("schoolHomework").sort((a,b)=>Number(!!a.done)-Number(!!b.done)||String(a.date).localeCompare(String(b.date)));
-    if(homework) homework.innerHTML=schoolHomeworkRows(work);
+    if(homework) homework.innerHTML=schoolHomeworkRows(work.filter(childMatches));
+    renderChildNavigation();
     if(tasks) tasks.innerHTML=schoolHomeworkRows(work.filter(item=>!item.done));
     ["schoolLessonForm","schoolHomeworkForm"].forEach(id=>{const form=fs(id);if(form) form.querySelector("button").disabled=!!disabled;});
   }
@@ -1065,14 +1066,14 @@ try {
       if(!title||["Emma","Jade"].indexOf(person)<0||!Number.isInteger(weekday)||weekday<0||weekday>6||!/^\d{2}:\d{2}$/.test(startTime)||!/^\d{2}:\d{2}$/.test(endTime)||endTime<=startTime||
         (startDate&&!routineDateValid(startDate))||(endDate&&!routineDateValid(endDate))||(startDate&&endDate&&endDate<startDate)) {schoolStatus("Vérifiez les horaires et les dates.");return;}
       const item={title,person,weekday,startTime,endTime,startDate,endDate,paused:false};
-      if(await routineChange(makeId(),current=>current===null?item:undefined,"Cours ajouté.","schoolLessons")) lesson.reset();
+      if(await routineChange(makeId(),current=>current===null?item:undefined,"Cours ajouté.","schoolLessons")) {lesson.reset();childFormDefaults();childCloseEditor(lesson);}
     });
     if(homework) homework.addEventListener("submit",async event=>{
       event.preventDefault();
       const title=value("schoolHomeworkTitle").trim(),person=value("schoolHomeworkPerson"),date=value("schoolHomeworkDate");
       if(!title||["Emma","Jade"].indexOf(person)<0||!routineDateValid(date)){schoolStatus("Indiquez un élève et une date valide.");return;}
       const item={title,person,date,done:false,createdAt:Date.now()};
-      if(await routineChange(makeId(),current=>current===null?item:undefined,"Devoir ajouté.","schoolHomework")) homework.reset();
+      if(await routineChange(makeId(),current=>current===null?item:undefined,"Devoir ajouté.","schoolHomework")) {homework.reset();childFormDefaults();childCloseEditor(homework);}
     });
     document.addEventListener("click",event=>{
       const button=event.target.closest("[data-school-action]");if(!button||button.disabled)return;
@@ -2566,6 +2567,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
 
     event.target.reset();
     document.getElementById("childMissionPoints").value = 1;
+    childFormDefaults();childCloseEditor(event.target);
     save();
   });
 
@@ -2585,6 +2587,7 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
 
     event.target.reset();
     document.getElementById("childGoalPoints").value = 10;
+    childFormDefaults();childCloseEditor(event.target);
     save();
   });
 
@@ -2727,6 +2730,69 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
   }
 
   // AFFICHAGE : ESPACE ENFANTS
+
+  // Espace enfants : les filtres sont locaux et ne modifient aucune donnée.
+  let childFilter = "Tous";
+  let childActiveTab = "School";
+  function childMatches(item) {
+    return !!item&&(childFilter==="Tous"||item.person===childFilter||item.person==="Les deux");
+  }
+  function childFormDefaults() {
+    if(childFilter==="Tous") return;
+    ["schoolLessonPerson","schoolHomeworkPerson","childMissionPerson","childGoalPerson"].forEach(id=>{
+      const select=fs(id);if(select)select.value=childFilter;
+    });
+  }
+  function childCloseEditor(form) {
+    if(!form)return;
+    const editor=form.closest(".children-editor");
+    if(!editor)return;
+    editor.hidden=true;
+    const button=document.querySelector('[data-child-form="'+editor.id+'"]');
+    if(button)button.setAttribute("aria-expanded","false");
+  }
+  function renderChildNavigation() {
+    const page=fs("page-children");if(!page)return;
+    page.querySelectorAll("[data-child-person]").forEach(button=>{
+      const selected=button.dataset.childPerson===childFilter;
+      button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",selected?"true":"false");
+    });
+    page.querySelectorAll("[data-child-tab]").forEach(button=>{
+      const selected=button.dataset.childTab===childActiveTab;
+      button.classList.toggle("selected",selected);button.setAttribute("aria-selected",selected?"true":"false");
+      const panel=fs("childPanel"+button.dataset.childTab);if(panel)panel.hidden=!selected;
+    });
+    const counts={
+      childSchoolCount:schoolItems("schoolLessons").filter(item=>childMatches(item)&&!item.paused).length,
+      childHomeworkCount:schoolItems("schoolHomework").filter(item=>childMatches(item)&&!item.done).length,
+      childMissionCount:(data.childMissions||[]).filter(item=>childMatches(item)&&!item.done).length,
+      childRewardCount:(data.childGoals||[]).filter(childMatches).length
+    };
+    Object.keys(counts).forEach(id=>{const el=fs(id);if(el)el.textContent=String(counts[id]);});
+  }
+  function childRewardProgress(person,earned,target) {
+    const total=Number(target)||1,points=Number(earned)||0,percent=Math.max(0,Math.min(100,Math.round(100*points/total)));
+    return '<div class="child-reward-progress"><small>'+escapeHTML(person)+' · '+points+' / '+total+' pts'+(percent===100?' · Objectif atteint':'')+'</small><div class="child-reward-track" role="progressbar" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100" aria-label="'+escapeHTML("Progression "+person)+'"><span style="width:'+percent+'%"></span></div></div>';
+  }
+  function initializeChildrenTabs() {
+    const page=fs("page-children");if(!page)return;
+    page.addEventListener("click",event=>{
+      const profile=event.target.closest("[data-child-person]");
+      if(profile && ["Tous","Emma","Jade"].indexOf(profile.dataset.childPerson)!==-1) {
+        childFilter=profile.dataset.childPerson;childFormDefaults();renderChildren();renderSchool();refreshFamilyAvatars();return;
+      }
+      const tab=event.target.closest("[data-child-tab]");
+      if(tab && ["School","Homework","Missions","Rewards"].indexOf(tab.dataset.childTab)!==-1) {
+        childActiveTab=tab.dataset.childTab;renderChildNavigation();return;
+      }
+      const button=event.target.closest("[data-child-form]");if(!button)return;
+      const editor=fs(button.dataset.childForm);if(!editor)return;
+      editor.hidden=!editor.hidden;
+      button.setAttribute("aria-expanded",editor.hidden?"false":"true");
+      if(!editor.hidden){childFormDefaults();const field=editor.querySelector("input");if(field)field.focus();}
+    });
+  }
+
   function renderChildren() {
     const missionsList = document.getElementById("childMissionsList");
     const goalsList = document.getElementById("childGoalsList");
@@ -2738,26 +2804,32 @@ if (shoppingNoteInput && saveShoppingNoteButton) {
     document.getElementById("emmaPoints").textContent = pointsFor("Emma");
     document.getElementById("jadePoints").textContent = pointsFor("Jade");
 
-    missionsList.innerHTML = data.childMissions.length
-      ? data.childMissions.map(item => `
+    const missions = data.childMissions.filter(childMatches).sort((a,b)=>Number(!!a.done)-Number(!!b.done));
+    const goals = data.childGoals.filter(childMatches);
+    renderChildNavigation();
+    missionsList.innerHTML = missions.length
+      ? missions.map(item => `
           <div class="item-row ${item.done ? "done" : ""}">
             <button class="check-button ${item.done ? "checked" : ""}" data-child-mission-toggle="${escapeHTML(item.id)}" aria-label="Valider la mission">${item.done ? "✓" : ""}</button>
             <div class="item-main">
               <strong>${escapeHTML(item.title)}</strong>
-              <small>${escapeHTML(item.person)} · ${item.points} point${Number(item.points) > 1 ? "s" : ""}${item.date ? " · " + formatDate(item.date) : ""}</small>
+              <small>${escapeHTML(item.person)} · ${escapeHTML(String(item.points))} point${Number(item.points) > 1 ? "s" : ""}${item.date ? " · " + formatDate(item.date) : ""}</small>
             </div>
+            ${item.person==="Les deux"?fsAvatarMarkup("Emma",true)+fsAvatarMarkup("Jade",true):fsAvatarMarkup(item.person,true)}
             <button class="delete-button" data-delete="childMissions" data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
           </div>
         `).join("")
       : '<p class="empty-state">Aucune mission pour le moment. Ajoutez-en une !</p>';
 
-    goalsList.innerHTML = data.childGoals.length
-      ? data.childGoals.map(item => `
+    goalsList.innerHTML = goals.length
+      ? goals.map(item => `
           <div class="item-row">
             <div class="item-main">
               <strong>${escapeHTML(item.title)}</strong>
-              <small>${escapeHTML(item.person)} · Objectif : ${item.points} points</small>
+              <small>${escapeHTML(item.person)} · Objectif : ${escapeHTML(String(item.points))} points</small>
+              ${item.person==="Les deux"?["Emma","Jade"].map(person=>childRewardProgress(person,pointsFor(person),item.points)).join(""):childRewardProgress(item.person,pointsFor(item.person),item.points)}
             </div>
+            ${item.person==="Les deux"?fsAvatarMarkup("Emma",true)+fsAvatarMarkup("Jade",true):fsAvatarMarkup(item.person,true)}
             <button class="delete-button" data-delete="childGoals" data-id="${escapeHTML(item.id)}" aria-label="Supprimer">×</button>
           </div>
         `).join("")
@@ -4580,6 +4652,7 @@ button.textContent = "Notifications activées";
   initializeFamilyScreen();
   initializeRoutines();
   initializeSchool();
+  initializeChildrenTabs();
   initializeReminders();
   initializeHomeDashboard();
   initializeFamilyAvatarImport();
