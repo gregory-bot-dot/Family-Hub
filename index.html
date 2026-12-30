@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230-screen-4">
+  <link rel="stylesheet" href="style.css?v=20261230-screen-5">
 </head>
 <body>
 
@@ -96,6 +96,7 @@
           <button type="submit" class="fs-add">Préparer</button>
         </form>
       </section>
+      <nav id="fsPeople" class="fs-people" aria-label="Filtrer par membre de la famille"></nav>
       <nav id="fsDates" class="fs-dates" aria-label="Choisir le jour de l’agenda"></nav>
       <div class="fs-columns fs-priority-columns">
         <section class="fs-card fs-agenda">
@@ -122,13 +123,13 @@
         </section>
       </div>
       <div class="fs-columns fs-secondary-columns">
-        <section class="fs-card fs-child fs-emma">
-          <div class="fs-card-head"><h2>Emma</h2><span class="fs-points" id="fsEmmaPoints">—</span></div>
+        <section class="fs-card fs-child fs-emma" id="fsEmmaCard">
+          <div class="fs-card-head"><div class="fs-child-heading"><span class="fs-avatar fs-av-emma fs-avatar-small" data-fs-avatar-key="emma" aria-hidden="true"><span>👧</span></span><h2>Emma</h2></div><span class="fs-points" id="fsEmmaPoints">—</span></div>
           <div id="fsEmmaMissions" class="fs-list"></div>
           <div id="fsEmmaGoals" class="fs-goals"></div>
         </section>
-        <section class="fs-card fs-child fs-jade">
-          <div class="fs-card-head"><h2>Jade</h2><span class="fs-points" id="fsJadePoints">—</span></div>
+        <section class="fs-card fs-child fs-jade" id="fsJadeCard">
+          <div class="fs-card-head"><div class="fs-child-heading"><span class="fs-avatar fs-av-jade fs-avatar-small" data-fs-avatar-key="jade" aria-hidden="true"><span>👧</span></span><h2>Jade</h2></div><span class="fs-points" id="fsJadePoints">—</span></div>
           <div id="fsJadeMissions" class="fs-list"></div>
           <div id="fsJadeGoals" class="fs-goals"></div>
         </section>
@@ -1113,29 +1114,30 @@
     </div>
   </div>
 
+  <div class="family-avatar-import panel"><label for="familyAvatarImport"><strong>Importer les avatars personnalisés</strong></label><p class="subheading">Sélectionnez le fichier des cinq avatars pour les synchroniser avec vos appareils.</p><input id="familyAvatarImport" type="file" accept=".json,application/json" disabled><p id="familyAvatarStatus" role="status">En attente de synchronisation.</p></div>
   <div class="family-grid">
     <button type="button" class="family-card" data-family-profile="gregory">
-      <div class="person-avatar">G</div>
+      <div class="person-avatar" data-fs-avatar-key="gregory"><span>G</span></div>
       <strong>Grégory</strong><small>Papa</small>
     </button>
 
     <button type="button" class="family-card" data-family-profile="marion">
-      <div class="person-avatar pink">M</div>
+      <div class="person-avatar pink" data-fs-avatar-key="marion"><span>M</span></div>
       <strong>Marion</strong><small>Maman</small>
     </button>
 
     <button type="button" class="family-card" data-family-profile="emma">
-      <div class="person-avatar peach">E</div>
+      <div class="person-avatar peach" data-fs-avatar-key="emma"><span>E</span></div>
       <strong>Emma</strong><small>La grande sœur</small>
     </button>
 
     <button type="button" class="family-card" data-family-profile="jade">
-      <div class="person-avatar purple">J</div>
+      <div class="person-avatar purple" data-fs-avatar-key="jade"><span>J</span></div>
       <strong>Jade</strong><small>La petite sœur</small>
     </button>
 
     <button type="button" class="family-card dog-card" data-family-profile="vaiko">
-      <div class="person-avatar yellow">🐾</div>
+      <div class="person-avatar yellow" data-fs-avatar-key="vaiko"><span>🐾</span></div>
       <strong>Vaïko</strong><small>Notre compagnon</small>
     </button>
   </div>
@@ -1427,7 +1429,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261230-screen-4"></script>
+<script src="app.js?v=20261230-screen-5"></script>
 
 </body>
 </html>
