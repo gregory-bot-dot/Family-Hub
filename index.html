@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261208-1">
+  <link rel="stylesheet" href="style.css?v=20261230-screen-1">
 </head>
 <body>
 
@@ -67,6 +67,52 @@
   </section>
 
   <div class="app-shell">
+
+    <section id="familyScreen" class="family-screen" aria-label="Écran familial" hidden>
+      <header class="fs-header">
+        <div class="fs-clock-group">
+          <div class="fs-clock" id="fsClock">--:--</div>
+          <div id="fsDate" class="fs-date"></div>
+        </div>
+        <div class="fs-header-right">
+          <strong>Family Hub</strong>
+          <span id="fsStatus" class="fs-status" role="status">Connexion…</span>
+          <button type="button" class="fs-exit" id="fsExit">Quitter le mode écran</button>
+        </div>
+      </header>
+      <div class="fs-columns">
+        <section class="fs-card fs-agenda">
+          <div class="fs-card-head"><h2>Agenda</h2><button type="button" class="fs-add" data-fs-form="fsEventForm">+ Ajouter</button></div>
+          <form id="fsEventForm" class="fs-form" hidden>
+            <label for="fsEventTitle">Événement</label><input id="fsEventTitle" maxlength="160" required placeholder="Ex. Rendez-vous">
+            <label for="fsEventDate">Date</label><input id="fsEventDate" type="date" required>
+            <label for="fsEventTime">Heure (facultative)</label><input id="fsEventTime" type="time">
+            <label for="fsEventPerson">Pour</label><select id="fsEventPerson"><option>Famille</option><option>Grégory</option><option>Marion</option><option>Emma</option><option>Jade</option><option>Vaïko</option></select>
+            <button type="submit">Enregistrer</button>
+          </form>
+          <div id="fsEvents" class="fs-list"></div>
+        </section>
+        <section class="fs-card fs-tasks">
+          <div class="fs-card-head"><h2>Tâches <span id="fsTaskCount"></span></h2><button type="button" class="fs-add" data-fs-form="fsTaskForm">+ Ajouter</button></div>
+          <form id="fsTaskForm" class="fs-form" hidden>
+            <label for="fsTaskTitle">Tâche</label><input id="fsTaskTitle" maxlength="160" required placeholder="Ex. Préparer les sacs">
+            <label for="fsTaskPerson">Pour</label><select id="fsTaskPerson"><option>Famille</option><option>Grégory</option><option>Marion</option><option>Emma</option><option>Jade</option><option>Vaïko</option></select>
+            <label for="fsTaskDate">Échéance (facultative)</label><input id="fsTaskDate" type="date">
+            <button type="submit">Enregistrer</button>
+          </form>
+          <div id="fsTasks" class="fs-list"></div>
+        </section>
+        <section class="fs-card fs-shopping">
+          <div class="fs-card-head"><h2>Courses <span id="fsShoppingCount"></span></h2><button type="button" class="fs-add" data-fs-form="fsShoppingForm">+ Ajouter</button></div>
+          <form id="fsShoppingForm" class="fs-form" hidden>
+            <label for="fsShoppingTitle">Produit</label><input id="fsShoppingTitle" maxlength="160" required placeholder="Ex. Lait">
+            <button type="submit">Ajouter à la liste</button>
+          </form>
+          <div id="fsShopping" class="fs-list"></div>
+        </section>
+      </div>
+      <p class="fs-feedback" id="fsFeedback" role="status"></p>
+    </section>
 
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#" data-page="home">
@@ -149,6 +195,8 @@
 
 
   
+<button class="primary-button fs-launch" id="fsLaunch" type="button">Écran familial · plein écran</button>
+
 <!-- RACCOURCIS FAMILIAUX -->
 <div class="quick-grid quick-grid-mini">
 
@@ -1348,7 +1396,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261230-legacy-1"></script>
+<script src="app.js?v=20261230-screen-1"></script>
 
 </body>
 </html>
