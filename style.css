@@ -3021,3 +3021,17 @@ body.authenticated .mobile-nav-item.active{color:#315b48}
 .family-screen .fs-check[data-routine-id]{border-color:#83aa90}
 .family-screen .fs-check[data-routine-id][aria-pressed=true]{background:#517260;color:white}
 @media(max-width:600px){.routine-row .fs-avatar-small{display:none}.routine-pause{padding:7px 8px;white-space:normal}.routine-row .item-main{min-width:0}}
+
+/* École : cartes compactes, sans dépendance à un moteur de grille récent. */
+.school-form {display:flex;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;}
+.school-form label {flex:1 1 155px;min-width:0;margin:0 10px 10px 0;font-size:.83rem;font-weight:600;}
+.school-form label input,.school-form label select {display:block;width:100%;margin-top:5px;box-sizing:border-box;}
+.school-form .primary-button {margin-bottom:10px;}
+.school-pause {border:1px solid #d5dbe3;border-radius:10px;background:transparent;color:inherit;padding:9px 12px;font:inherit;cursor:pointer;}
+.school-pause:disabled {opacity:.55;cursor:default;}
+.fs-school {padding:8px 0 10px;margin-bottom:8px;border-bottom:1px solid rgba(125,125,125,.22);}
+.fs-school h3 {font-size:.77em;font-weight:700;margin:4px 0 7px;letter-spacing:.02em;}
+.fs-school-lesson {display:flex;align-items:baseline;margin:6px 0;font-size:.88em;}
+.fs-school-lesson span {min-width:52px;font-weight:600;margin-right:8px;opacity:.8;}
+.fs-school-lesson strong {min-width:0;overflow-wrap:break-word;}
+.fs-school .fs-empty {margin:3px 0 6px;}
