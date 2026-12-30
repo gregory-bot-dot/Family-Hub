@@ -51,11 +51,15 @@
   const ADMIN_UID = "MBoDlwZF2SM236mDdPxJuA5zl4z1";
   const VAPID_PUBLIC_KEY =
   "BEZ2Apz296TuYVJYwQ3Z_D8HnivG_GXLiFYZYchR2yiKH6z6w3zdbvJwtJ3vExVw8qPzqHweirf-Q8di0dIs36Y";
+  let localDataAvailable = false;
   let data = loadData();
   let auth = null;
   let database = null;
   let userRef = null;
   let syncReady = false;
+  let syncIssue = "";
+  let syncWaitTimer = null;
+  let syncGeneration = 0;
   let currentUser = null;
   let saveTimer = null;
 
@@ -125,6 +129,7 @@ function normalizeData(value) {
   function loadData() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      localDataAvailable = !!(saved && typeof saved === "object" && !Array.isArray(saved));
       return normalizeData(saved);
     } catch (error) {
       return cloneDefault();
@@ -134,6 +139,7 @@ function normalizeData(value) {
   function localSave() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localDataAvailable = true;
     } catch (error) {
       console.error("Erreur de sauvegarde locale :", error);
     }
@@ -312,6 +318,7 @@ function normalizeData(value) {
           }
           await auth.signOut();
           localStorage.removeItem(STORAGE_KEY);
+          localDataAvailable = false;
           data = cloneDefault();
           const pushButton = document.getElementById("enablePushNotifications");
           const pushStatus = document.getElementById("pushNotificationsStatus");
@@ -331,6 +338,9 @@ function normalizeData(value) {
 
       if (!user) {
         clearTimeout(saveTimer);
+        clearTimeout(syncWaitTimer);
+        syncGeneration++;
+        syncIssue = "";
         if (userRef) userRef.off("value");
         userRef = null;
         syncReady = false;
@@ -381,57 +391,62 @@ function normalizeData(value) {
   // ==========================================
 
   async function startCloudSync(user) {
-    if (!database || !user) return;
-
+    if (!database || !user || user.uid !== ADMIN_UID) return;
+    const generation = ++syncGeneration;
+    const active = () => generation === syncGeneration && currentUser && currentUser.uid === user.uid;
+    clearTimeout(syncWaitTimer);
+    if (userRef) userRef.off("value");
     syncReady = false;
-    userRef = database.ref("familyHub/" + user.uid + "/data");
+    syncIssue = "";
+    const ref = database.ref("familyHub/" + user.uid + "/data");
+    userRef = ref;
+    renderFamilyScreen();
+    syncWaitTimer = setTimeout(() => {
+      if (!active() || syncReady) return;
+      syncIssue = "Le cloud ne répond pas. Réessayez.";
+      renderFamilyScreen();
+    }, 12000);
 
     try {
-      const snapshot = await userRef.once("value");
-
-      if (!currentUser || currentUser.uid !== user.uid) return;
+      const snapshot = await ref.once("value");
+      if (!active()) return;
 
       if (snapshot.exists()) {
         data = normalizeData(snapshot.val());
         localSave();
-        renderAll();
       } else {
-        await userRef.set(data);
+        await ref.set(data);
       }
+      if (!active()) return;
 
-      if (!currentUser || currentUser.uid !== user.uid) return;
-
+      // L'état de connexion ne dépend plus du rendu d'une autre rubrique.
+      clearTimeout(syncWaitTimer);
       syncReady = true;
-      renderFamilyScreen();
-
-      userRef.off("value");
-
-      userRef.on("value", snapshot => {
-        if (!currentUser || currentUser.uid !== user.uid) return;
-        if (!snapshot.exists()) return;
-
+      syncIssue = "";
+      ref.on("value", snapshot => {
+        if (!active() || !snapshot.exists()) return;
         data = normalizeData(snapshot.val());
         localSave();
         renderAll();
       }, error => {
+        if (!active()) return;
         console.error("Erreur de synchronisation :", error);
-        setAuthMessage(
-          "Synchronisation interrompue. Vérifiez les règles Firebase.",
-          "error"
-        );
+        syncReady = false;
+        syncIssue = "Synchronisation interrompue. Réessayez.";
+        renderFamilyScreen();
+        setAuthMessage(syncIssue, "error");
       });
 
-      setAuthMessage(
-        "Vos données sont synchronisées avec le cloud.",
-        "success"
-      );
-
+      renderAll();
+      setAuthMessage("Vos données sont synchronisées avec le cloud.", "success");
     } catch (error) {
+      if (!active()) return;
+      clearTimeout(syncWaitTimer);
       console.error("Erreur Firebase :", error);
-      setAuthMessage(
-        "Impossible de charger les données. Vérifiez les règles de la base Firebase.",
-        "error"
-      );
+      syncReady = false;
+      syncIssue = "Impossible de charger les données du cloud. Réessayez.";
+      renderFamilyScreen();
+      setAuthMessage(syncIssue, "error");
     }
   }
 
@@ -3427,14 +3442,18 @@ function initializeFamilyAssistant() {
   function renderFamilyScreen() {
     if (!fsActive) return;
     const ready = !!(syncReady && currentUser && currentUser.uid === ADMIN_UID && userRef);
-    fs("fsStatus").textContent = !ready ? "Connexion aux données…" : fsBusy ? "Enregistrement…" : "Données familiales";
-    if (!ready) {
+    const cached = !ready && localDataAvailable && currentUser && currentUser.uid === ADMIN_UID;
+    fs("fsStatus").textContent = ready ? (fsBusy ? "Enregistrement…" : "Données familiales") :
+      (syncIssue || "Connexion aux données…") + (cached ? " · Copie locale, lecture seule" : "");
+    if (fs("fsRetry")) fs("fsRetry").hidden = !syncIssue || ready;
+    if (!ready && !cached) {
       ["fsEvents", "fsTasks", "fsShopping"].forEach(id => {
-        fs(id).innerHTML = '<p class="fs-empty">Chargement…</p>';
+        fs(id).innerHTML = '<p class="fs-empty">' + escapeHTML(syncIssue || "Chargement…") + '</p>';
       });
       fs("fsTaskCount").textContent = "";
       fs("fsShoppingCount").textContent = "";
     } else {
+      try {
       const now = new Date();
       const iso = localDateISO(now);
       const end = new Date(now);
@@ -3456,13 +3475,27 @@ function initializeFamilyAssistant() {
           '</span><div class="fs-row-body"><strong>' + escapeHTML(item.title || "") +
           '</strong><small>' + escapeHTML(detail) + '</small></div></div>';
       }).join("") : '<p class="fs-empty">Rien de prévu dans les 7 prochains jours.</p>';
-      const tasks = data.tasks.slice().sort((a,b) => Number(!!a.done) - Number(!!b.done) ||
+      } catch (error) {
+        console.error("Agenda écran familial :", error);
+        fs("fsEvents").innerHTML = '<p class="fs-empty">Agenda indisponible.</p>';
+      }
+      try {
+      const tasks = data.tasks.filter(Boolean).sort((a,b) => Number(!!a.done) - Number(!!b.done) ||
         String(a.date || "9999").localeCompare(String(b.date || "9999")));
-      const shopping = data.shopping.slice().sort((a,b) => Number(!!a.done) - Number(!!b.done));
       fs("fsTaskCount").textContent = "(" + tasks.filter(item => !item.done).length + ")";
-      fs("fsShoppingCount").textContent = "(" + shopping.filter(item => !item.done).length + ")";
       fs("fsTasks").innerHTML = fsCheckRows(tasks, "tasks");
+      } catch (error) {
+        console.error("Tâches écran familial :", error);
+        fs("fsTasks").innerHTML = '<p class="fs-empty">Tâches indisponibles.</p>';
+      }
+      try {
+      const shopping = data.shopping.filter(Boolean).sort((a,b) => Number(!!a.done) - Number(!!b.done));
+      fs("fsShoppingCount").textContent = "(" + shopping.filter(item => !item.done).length + ")";
       fs("fsShopping").innerHTML = fsCheckRows(shopping, "shopping");
+      } catch (error) {
+        console.error("Courses écran familial :", error);
+        fs("fsShopping").innerHTML = '<p class="fs-empty">Courses indisponibles.</p>';
+      }
     }
     fs("familyScreen").querySelectorAll(".fs-add, .fs-check, .fs-form button").forEach(button => {
       button.disabled = !ready || fsBusy;
@@ -3504,6 +3537,9 @@ function initializeFamilyAssistant() {
     if (!fs("familyScreen") || !fs("fsLaunch")) return;
     fs("fsLaunch").addEventListener("click", () => setFamilyScreen(true, true));
     fs("fsExit").addEventListener("click", () => setFamilyScreen(false, true));
+    if (fs("fsRetry")) fs("fsRetry").addEventListener("click", () => {
+      if (currentUser && !syncReady && !fsBusy) startCloudSync(currentUser);
+    });
     fs("familyScreen").addEventListener("click", event => {
       const opener = event.target.closest("[data-fs-form]");
       if (opener) {
@@ -3560,27 +3596,15 @@ function initializeFamilyAssistant() {
 
 
 function renderAll() {
-  renderFamilyScreen();
-  initializeFamilyAssistant();
-  initializePushNotifications();
-  initializeFamilyProfiles();
-  initializeDogProfileForm();
-  renderDogProfile();
-
-  renderTasks();
-  renderEvents();
-  renderMonthlyCalendar();
-  renderWeeklyCalendar();
-  renderDailyPriorities();
-  renderPlanning();
-  renderShopping();
-  renderBudget();
-  renderDashboardSummary();
-
-  renderHouse();
-  renderFamilyNotes();
-  renderVehicles();
-  renderChildren();
+  // Un module d'affichage défaillant ne doit pas bloquer les autres ni Firebase.
+  [
+    renderFamilyScreen, initializeFamilyAssistant, initializePushNotifications, initializeFamilyProfiles,
+    initializeDogProfileForm, renderDogProfile, renderTasks, renderEvents, renderMonthlyCalendar,
+    renderWeeklyCalendar, renderDailyPriorities, renderPlanning, renderShopping, renderBudget,
+    renderDashboardSummary, renderHouse, renderFamilyNotes, renderVehicles, renderChildren
+  ].forEach(render => {
+    try { render(); } catch (error) { console.error("Family Hub affichage :", render.name, error); }
+  });
 }
 
 // ==========================================
