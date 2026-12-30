@@ -13,7 +13,7 @@ self.addEventListener("push", event => {
 
   try {
     data = event.data ? event.data.json() : {};
-  } catch {
+  } catch (error) {
     data = {
       title: "Family Hub",
       body: event.data ? event.data.text() : "Ton récapitulatif familial est disponible."
@@ -42,7 +42,7 @@ self.addEventListener("notificationclick", event => {
   event.notification.close();
 
   const targetUrl = new URL(
-    event.notification.data?.url || "./",
+    (event.notification.data && event.notification.data.url) || "./",
     self.location.origin
   ).href;
 
