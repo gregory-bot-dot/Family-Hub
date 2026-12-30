@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230-screen-1">
+  <link rel="stylesheet" href="style.css?v=20261230-screen-2">
 </head>
 <body>
 
@@ -73,6 +73,12 @@
         <div class="fs-clock-group">
           <div class="fs-clock" id="fsClock">--:--</div>
           <div id="fsDate" class="fs-date"></div>
+        </div>
+        <div id="fsWeather" class="fs-weather" aria-label="Météo à Ergué-Gabéric">
+          <div class="fs-weather-place">Ergué-Gabéric</div>
+          <div class="fs-weather-main"><span id="fsWeatherIcon" aria-hidden="true">🌡</span><strong id="fsWeatherTemp">—</strong><span id="fsWeatherCondition">Chargement…</span></div>
+          <div id="fsWeatherDetail" class="fs-weather-detail"></div>
+          <div id="fsWeatherMeta" class="fs-weather-meta">Open-Meteo</div>
         </div>
         <div class="fs-header-right">
           <strong>Family Hub</strong>
@@ -1396,7 +1402,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261230-screen-1"></script>
+<script src="app.js?v=20261230-screen-2"></script>
 
 </body>
 </html>
