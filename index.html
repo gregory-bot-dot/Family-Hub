@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230-screen-5">
+  <link rel="stylesheet" href="style.css?v=20261230-screen-6">
 </head>
 <body>
 
@@ -84,9 +84,15 @@
           <strong>Family Hub</strong>
           <span id="fsStatus" class="fs-status" role="status">Connexion…</span>
           <button type="button" class="fs-exit" id="fsRetry" hidden style="margin-bottom:5px">Réessayer la synchronisation</button>
-          <div class="fs-header-actions"><button type="button" class="fs-mic" id="fsMic" aria-label="Dicter ou saisir une directive">🎙️</button><button type="button" class="fs-exit" id="fsExit">Quitter</button></div>
+          <div class="fs-header-actions"><button type="button" class="fs-exit fs-settings-button" id="fsSettingsButton" aria-label="Personnaliser l’écran familial" aria-expanded="false">⚙</button><button type="button" class="fs-mic" id="fsMic" aria-label="Dicter ou saisir une directive">🎙️</button><button type="button" class="fs-exit" id="fsExit">Quitter</button></div>
         </div>
       </header>
+      <section id="fsSettingsPanel" class="fs-voice-panel fs-settings-panel" hidden>
+        <div class="fs-card-head"><h2>Personnaliser</h2><button id="fsSettingsClose" type="button" class="fs-exit">Terminé</button></div>
+        <div class="fs-settings-grid"><div><label for="fsTheme">Apparence</label><select id="fsTheme"><option value="light">Claire</option><option value="dark">Sombre</option><option value="auto">Automatique</option></select></div><div><label for="fsTextSize">Taille du texte</label><select id="fsTextSize"><option value="normal">Standard</option><option value="large">Grande</option></select></div></div>
+        <div class="fs-module-options"><label><input id="fsShowWeather" type="checkbox" checked> Météo</label><label><input id="fsShowChildren" type="checkbox" checked> Missions des enfants</label><label><input id="fsShowNote" type="checkbox" checked> Mot de la famille</label></div>
+        <button type="button" class="fs-exit" id="fsResetPrefs">Réinitialiser</button>
+      </section>
       <section id="fsVoicePanel" class="fs-voice-panel" hidden>
         <div class="fs-card-head"><h2>Commande rapide</h2><button id="fsVoiceClose" type="button" class="fs-exit">Fermer</button></div>
         <p id="fsVoiceStatus" role="status">Dictez ou saisissez une directive.</p>
@@ -122,7 +128,7 @@
           <div id="fsTasks" class="fs-list"></div>
         </section>
       </div>
-      <div class="fs-columns fs-secondary-columns">
+      <div class="fs-columns fs-secondary-columns" id="fsSecondaryModules">
         <section class="fs-card fs-child fs-emma" id="fsEmmaCard">
           <div class="fs-card-head"><div class="fs-child-heading"><span class="fs-avatar fs-av-emma fs-avatar-small" data-fs-avatar-key="emma" aria-hidden="true"><span>👧</span></span><h2>Emma</h2></div><span class="fs-points" id="fsEmmaPoints">—</span></div>
           <div id="fsEmmaMissions" class="fs-list"></div>
@@ -133,7 +139,7 @@
           <div id="fsJadeMissions" class="fs-list"></div>
           <div id="fsJadeGoals" class="fs-goals"></div>
         </section>
-        <section class="fs-card fs-note">
+        <section class="fs-card fs-note" id="fsNoteCard">
           <div class="fs-card-head"><h2>Mot de la famille</h2><button type="button" class="fs-add" data-fs-form="fsNoteForm">+ Note</button></div>
           <form id="fsNoteForm" class="fs-form" hidden>
             <label for="fsNoteContent">Message à afficher</label><textarea id="fsNoteContent" maxlength="500" rows="3" required placeholder="Un message pour toute la famille…"></textarea>
@@ -213,11 +219,7 @@
   <!-- BIENVENUE -->
   <div class="welcome-row">
     <div>
-      <p class="eyebrow">VOTRE ESPACE FAMILIAL</p>
-      <h1>Bonjour Grégory <span>☀️</span></h1>
-      <p class="subheading">
-        Une journée bien organisée, pour profiter davantage des moments ensemble.
-      </p>
+      <h1>Notre journée <span>☀️</span></h1>
     </div>
     <div class="welcome-date" id="welcomeDate"></div>
   <button class="primary-button" id="linkGoogle" type="button" hidden>Associer mon compte Google</button>
@@ -226,8 +228,100 @@
 
 
   
-<button class="primary-button fs-launch" id="fsLaunch" type="button">Écran familial · plein écran</button>
+<div class="home-family-controls">
+  <nav id="homePersonBar" class="home-person-bar" aria-label="Filtrer le résumé par personne"></nav>
+  <button class="primary-button fs-launch" id="fsLaunch" type="button"><span aria-hidden="true">▣</span> Écran familial</button>
+</div>
+<div class="home-day-summary" aria-label="Résumé du jour">
+  <article class="home-summary-tile home-summary-events"><span>Agenda du jour</span><strong id="homeDailyEventsCount">—</strong><small>rendez-vous</small></article>
+  <article class="home-summary-tile home-summary-tasks"><span>À faire</span><strong id="homePendingTasksCount">—</strong><small>tâches restantes</small></article>
+  <article class="home-summary-tile home-summary-late"><span>En retard</span><strong id="homeOverdueCount">—</strong><small>tâches à reprendre</small></article>
+</div>
 
+<!-- PRIORITÉS DU JOUR -->
+  <!-- PRIORITÉS DU JOUR -->
+  <section class="daily-priorities panel" id="dailyPriorities">
+    <div class="panel-heading">
+      <div>
+        <h2 id="homePrioritiesTitle">Les priorités du jour</h2>
+      </div>
+      <button type="button" class="text-button" data-go="calendar">Agenda →</button>
+    </div>
+
+    <div class="priorities-grid">
+      <article class="priority-card priority-events">
+        <div class="priority-card-heading">
+          <span class="priority-symbol">📅</span>
+          <div>
+            <strong>Les rendez-vous</strong>
+            <small>Aujourd'hui</small>
+          </div>
+        </div>
+        <div id="todayPriorityEvents">
+          <p class="empty-state">Chargement…</p>
+        </div>
+      </article>
+
+      <article class="priority-card priority-tasks">
+        <div class="priority-card-heading">
+          <span class="priority-symbol">✓</span>
+          <div>
+            <strong>Les choses à faire</strong>
+            <small>À terminer</small>
+          </div>
+        </div>
+        <div id="todayPriorityTasks">
+          <p class="empty-state">Chargement…</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="priority-footer" id="priorityFooter">
+      Chaque petit pas compte.
+    </div>
+  </section>
+
+  <!-- PLANNING DE LA JOURNÉE -->
+  <section class="daily-planner panel" aria-label="Planning familial">
+    <div class="planner-topline">
+      <div>
+        <h2>Planning</h2>
+      </div>
+
+      <div class="planner-actions">
+        <button class="primary-button planner-add-button"
+          id="openPlanningForm" type="button">
+          ＋ Nouvelle planification
+        </button>
+
+        <button class="voice-planning-button"
+          id="voicePlanningButton" type="button"
+          aria-label="Dicter une planification">
+          <span>🎙️</span>
+          <span>Dicter</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="day-bubble" id="planningDayBubble">
+      <div class="day-bubble-main">
+        <span class="day-bubble-weekday" id="planningSelectedWeekday">
+          Aujourd'hui
+        </span>
+        <strong id="planningSelectedDate"></strong>
+      </div>
+      <span class="day-bubble-count" id="planningDayCount">0 activité</span>
+    </div>
+
+    <div class="planning-days" id="planningDays"
+      aria-label="Choisir un jour"></div>
+
+    <div class="planning-timeline" id="planningTimeline">
+      <p class="empty-state">Chargement du planning…</p>
+    </div>
+  </section>
+
+<div class="section-heading home-module-heading"><h2>Les espaces de la famille</h2></div>
 <!-- RACCOURCIS FAMILIAUX -->
 <div class="quick-grid quick-grid-mini">
 
@@ -290,7 +384,7 @@
 
 </div>
 
-<!-- NOTIFICATIONS FAMILIALES -->
+<details class="home-more-details"><summary>Notifications et réglages</summary><!-- NOTIFICATIONS FAMILIALES -->
 <section class="panel" id="pushNotificationsPanel">
   <div class="panel-heading">
     <div>
@@ -312,93 +406,8 @@
   </p>
 </section>
 
-<!-- PRIORITÉS DU JOUR -->
-  <!-- PRIORITÉS DU JOUR -->
-  <section class="daily-priorities panel" id="dailyPriorities">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">POUR AUJOURD'HUI</p>
-        <h2>Les priorités du jour</h2>
-        <p class="subheading">L'essentiel à garder en tête aujourd'hui.</p>
-      </div>
-      <span class="priority-icon">✦</span>
-    </div>
-
-    <div class="priorities-grid">
-      <article class="priority-card priority-events">
-        <div class="priority-card-heading">
-          <span class="priority-symbol">📅</span>
-          <div>
-            <strong>Les rendez-vous</strong>
-            <small>Aujourd'hui</small>
-          </div>
-        </div>
-        <div id="todayPriorityEvents">
-          <p class="empty-state">Chargement…</p>
-        </div>
-      </article>
-
-      <article class="priority-card priority-tasks">
-        <div class="priority-card-heading">
-          <span class="priority-symbol">✓</span>
-          <div>
-            <strong>Les choses à faire</strong>
-            <small>À terminer</small>
-          </div>
-        </div>
-        <div id="todayPriorityTasks">
-          <p class="empty-state">Chargement…</p>
-        </div>
-      </article>
-    </div>
-
-    <div class="priority-footer" id="priorityFooter">
-      Chaque petit pas compte.
-    </div>
-  </section>
-
-  <!-- PLANNING DE LA JOURNÉE -->
-  <section class="daily-planner panel" aria-label="Planning familial">
-    <div class="planner-topline">
-      <div>
-        <p class="eyebrow">LE PROGRAMME DE LA FAMILLE</p>
-        <h2>Notre journée</h2>
-        <p class="subheading">Tous les rendez-vous, au même endroit.</p>
-      </div>
-
-      <div class="planner-actions">
-        <button class="primary-button planner-add-button"
-          id="openPlanningForm" type="button">
-          ＋ Nouvelle planification
-        </button>
-
-        <button class="voice-planning-button"
-          id="voicePlanningButton" type="button"
-          aria-label="Dicter une planification">
-          <span>🎙️</span>
-          <span>Dicter</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="day-bubble" id="planningDayBubble">
-      <div class="day-bubble-main">
-        <span class="day-bubble-weekday" id="planningSelectedWeekday">
-          Aujourd'hui
-        </span>
-        <strong id="planningSelectedDate"></strong>
-      </div>
-      <span class="day-bubble-count" id="planningDayCount">0 activité</span>
-    </div>
-
-    <div class="planning-days" id="planningDays"
-      aria-label="Choisir un jour"></div>
-
-    <div class="planning-timeline" id="planningTimeline">
-      <p class="empty-state">Chargement du planning…</p>
-    </div>
-  </section>
-
+</details>
+  <details class="home-more-details home-overview-details"><summary>Vue d’ensemble et semaine</summary>
   <!-- VUE D'ENSEMBLE -->
   <div class="section-heading">
     <div>
@@ -515,6 +524,7 @@
       </div>
     </div>
   </section>
+  </details>
 </section>
 
 
@@ -1429,7 +1439,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <!-- APPLICATION -->
-<script src="app.js?v=20261230-screen-5"></script>
+<script src="app.js?v=20261230-screen-6"></script>
 
 </body>
 </html>
