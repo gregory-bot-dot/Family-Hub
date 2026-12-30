@@ -335,6 +335,7 @@ function normalizeData(value) {
         userRef = null;
         syncReady = false;
         hideApplication();
+        setFamilyScreen(false, false);
         setAuthMessage("Connectez-vous pour accéder à votre espace.");
         return;
       }
@@ -351,6 +352,7 @@ function normalizeData(value) {
 
       setAuthMessage("Connexion réussie.", "success");
       showApplication();
+      restoreFamilyScreen();
       linkButton.hidden = user.providerData.some(p => p.providerId === "google.com");
 
       await startCloudSync(user);
@@ -400,6 +402,7 @@ function normalizeData(value) {
       if (!currentUser || currentUser.uid !== user.uid) return;
 
       syncReady = true;
+      renderFamilyScreen();
 
       userRef.off("value");
 
@@ -3278,7 +3281,206 @@ function initializeFamilyAssistant() {
     }
   });
 }
+
+  // ÉCRAN FAMILIAL — mode d'affichage local, sans changement de compte.
+  const fs = id => document.getElementById(id);
+  const familyScreenKey = "familyHub_screenMode_v1";
+  let fsBusy = false;
+  let fsDay = "";
+  let fsActive = false;
+
+  function setFamilyScreen(active, remember) {
+    if (!fs("familyScreen")) return;
+    fsActive = active;
+    fs("familyScreen").hidden = !active;
+    document.body.classList.toggle("family-screen-active", active);
+    if (remember) {
+      try { localStorage.setItem(familyScreenKey, active ? "1" : "0"); } catch (error) {}
+    }
+    if (active) {
+      closeMenu();
+      if (mobileMoreMenu) mobileMoreMenu.classList.remove("show");
+      updateFamilyClock();
+      renderFamilyScreen();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function restoreFamilyScreen() {
+    try {
+      if (localStorage.getItem(familyScreenKey) === "1") setFamilyScreen(true, false);
+    } catch (error) {}
+  }
+
+  function updateFamilyClock() {
+    if (!fsActive) return;
+    const now = new Date();
+    fs("fsClock").textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    fs("fsDate").textContent = new Intl.DateTimeFormat("fr-FR", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric"
+    }).format(now);
+    const day = localDateISO(now);
+    if (day !== fsDay) {
+      fsDay = day;
+      fs("fsEventDate").value = day;
+      renderFamilyScreen();
+    }
+  }
+
+  function fsCheckRows(items, collection) {
+    if (!items.length) return '<p class="fs-empty">' +
+      (collection === "tasks" ? "Aucune tâche enregistrée." : "Liste de courses vide.") + '</p>';
+    return items.map(item => {
+      const details = collection === "tasks"
+        ? [item.person || "Famille", item.date ? formatDate(item.date) : ""].filter(Boolean).join(" · ")
+        : "";
+      return '<div class="fs-row' + (item.done ? ' fs-done' : '') + '">' +
+        '<button type="button" class="fs-check" data-fs-collection="' + collection + '" data-fs-id="' +
+        escapeHTML(item.id) + '" data-fs-done="' + (item.done ? "1" : "0") + '" aria-pressed="' +
+        (item.done ? "true" : "false") + '" aria-label="' + (item.done ? "Rétablir " : "Cocher ") +
+        escapeHTML(item.title || "") + '">' + (item.done ? "✓" : "") + '</button>' +
+        '<div class="fs-row-body"><strong>' + escapeHTML(item.title || "") + '</strong>' +
+        (details ? '<small>' + escapeHTML(details) + '</small>' : '') + '</div></div>';
+    }).join("");
+  }
+
+  function renderFamilyScreen() {
+    if (!fsActive) return;
+    const ready = !!(syncReady && currentUser && currentUser.uid === ADMIN_UID && userRef);
+    fs("fsStatus").textContent = !ready ? "Connexion aux données…" : fsBusy ? "Enregistrement…" : "Données familiales";
+    if (!ready) {
+      ["fsEvents", "fsTasks", "fsShopping"].forEach(id => {
+        fs(id).innerHTML = '<p class="fs-empty">Chargement…</p>';
+      });
+      fs("fsTaskCount").textContent = "";
+      fs("fsShoppingCount").textContent = "";
+    } else {
+      const now = new Date();
+      const iso = localDateISO(now);
+      const end = new Date(now);
+      end.setDate(end.getDate() + 6);
+      const events = getEventsBetween(iso, localDateISO(end)).sort((a,b) =>
+        a.occurrenceDate.localeCompare(b.occurrenceDate) ||
+        Number(!!b.allDay) - Number(!!a.allDay) ||
+        String(a.startTime || "").localeCompare(String(b.startTime || ""))
+      );
+      let last = "";
+      fs("fsEvents").innerHTML = events.length ? events.map(item => {
+        const day = item.occurrenceDate;
+        const heading = day !== last ? '<h3 class="fs-day">' +
+          escapeHTML(day === iso ? "Aujourd’hui" : formatDate(day, {weekday:"long",day:"numeric",month:"long"})) + '</h3>' : "";
+        last = day;
+        const time = item.allDay ? "Journée" : item.startTime || "Libre";
+        const detail = [item.person || "Famille", item.location || ""].filter(Boolean).join(" · ");
+        return heading + '<div class="fs-row"><span class="fs-time">' + escapeHTML(time) +
+          '</span><div class="fs-row-body"><strong>' + escapeHTML(item.title || "") +
+          '</strong><small>' + escapeHTML(detail) + '</small></div></div>';
+      }).join("") : '<p class="fs-empty">Rien de prévu dans les 7 prochains jours.</p>';
+      const tasks = data.tasks.slice().sort((a,b) => Number(!!a.done) - Number(!!b.done) ||
+        String(a.date || "9999").localeCompare(String(b.date || "9999")));
+      const shopping = data.shopping.slice().sort((a,b) => Number(!!a.done) - Number(!!b.done));
+      fs("fsTaskCount").textContent = "(" + tasks.filter(item => !item.done).length + ")";
+      fs("fsShoppingCount").textContent = "(" + shopping.filter(item => !item.done).length + ")";
+      fs("fsTasks").innerHTML = fsCheckRows(tasks, "tasks");
+      fs("fsShopping").innerHTML = fsCheckRows(shopping, "shopping");
+    }
+    fs("familyScreen").querySelectorAll(".fs-add, .fs-check, .fs-form button").forEach(button => {
+      button.disabled = !ready || fsBusy;
+    });
+  }
+
+  // Les actions de cet écran n'écrivent que la collection concernée.
+  async function fsMutate(collection, change, message) {
+    if (fsBusy || !syncReady || !currentUser || currentUser.uid !== ADMIN_UID || !userRef) return false;
+    if (["tasks", "events", "shopping"].indexOf(collection) === -1) return false;
+    fsBusy = true;
+    fs("fsFeedback").textContent = "Enregistrement en cours…";
+    renderFamilyScreen();
+    try {
+      const result = await userRef.child(collection).transaction(value => {
+        // Ne pas remplacer un format inattendu, ni écraser d'autres collections.
+        if (value !== null && !Array.isArray(value)) return;
+        return change(value ? value.slice() : []);
+      }, undefined, false);
+      if (!result.committed) throw new Error("Écriture non confirmée.");
+      fs("fsFeedback").textContent = message;
+      // Conserver le récapitulatif de notifications existant.
+      if (currentUser) currentUser.getIdToken().then(token => fetch(
+        "https://family-hub-api.pasquet-gregory.workers.dev/push/snapshot",
+        {method:"POST", headers:{"Authorization":"Bearer " + token}}
+      )).catch(error => console.error("Récapitulatif :", error));
+      return true;
+    } catch (error) {
+      console.error("Écran familial :", error);
+      fs("fsFeedback").textContent = "Enregistrement impossible. Vérifiez la connexion et réessayez.";
+      return false;
+    } finally {
+      fsBusy = false;
+      renderFamilyScreen();
+    }
+  }
+
+  function initializeFamilyScreen() {
+    if (!fs("familyScreen") || !fs("fsLaunch")) return;
+    fs("fsLaunch").addEventListener("click", () => setFamilyScreen(true, true));
+    fs("fsExit").addEventListener("click", () => setFamilyScreen(false, true));
+    fs("familyScreen").addEventListener("click", event => {
+      const opener = event.target.closest("[data-fs-form]");
+      if (opener) {
+        const form = fs(opener.dataset.fsForm);
+        const open = form.hidden;
+        fs("familyScreen").querySelectorAll(".fs-form").forEach(item => { item.hidden = true; });
+        form.hidden = !open;
+        if (open) form.querySelector("input").focus();
+        return;
+      }
+      const check = event.target.closest("[data-fs-collection]");
+      if (!check) return;
+      const collection = check.dataset.fsCollection;
+      const id = check.dataset.fsId;
+      const done = check.dataset.fsDone !== "1";
+      fsMutate(collection, items => {
+        const index = items.findIndex(item => item && String(item.id) === id);
+        if (index < 0) return;
+        items[index] = Object.assign({}, items[index], {done:done});
+        return items;
+      }, done ? "Élément coché." : "Élément rétabli.");
+    });
+    fs("fsTaskForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const title = fs("fsTaskTitle").value.trim();
+      if (!title) return;
+      const item = {id:makeId(),title:title,person:fs("fsTaskPerson").value,date:fs("fsTaskDate").value,priority:"normal",done:false,createdAt:Date.now()};
+      if (await fsMutate("tasks", items => { items.push(item); return items; }, "Tâche ajoutée.")) {
+        event.target.reset(); event.target.hidden = true;
+      }
+    });
+    fs("fsShoppingForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const title = fs("fsShoppingTitle").value.trim();
+      if (!title) return;
+      const item = {id:makeId(),title:title,done:false};
+      if (await fsMutate("shopping", items => { items.push(item); return items; }, "Produit ajouté.")) {
+        event.target.reset(); event.target.hidden = true;
+      }
+    });
+    fs("fsEventForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const title = fs("fsEventTitle").value.trim();
+      const date = fs("fsEventDate").value;
+      const time = fs("fsEventTime").value;
+      if (!title || !date) return;
+      const item = {id:makeId(),title:title,date:date,person:fs("fsEventPerson").value,allDay:!time,startTime:time,endTime:"",location:"",notes:"",recurrence:"none",recurrenceEnd:""};
+      if (await fsMutate("events", items => { items.push(item); return items; }, "Événement ajouté.")) {
+        event.target.reset(); fs("fsEventDate").value = localDateISO(new Date()); event.target.hidden = true;
+      }
+    });
+    setInterval(updateFamilyClock, 1000);
+  }
+
+
 function renderAll() {
+  renderFamilyScreen();
   initializeFamilyAssistant();
   initializePushNotifications();
   initializeFamilyProfiles();
@@ -3427,6 +3629,7 @@ button.textContent = "Notifications activées";
   // L'authentification est initialisée avant le premier affichage.
   // Une erreur dans un module d'affichage ne bloque donc plus le formulaire.
   hideApplication();
+  initializeFamilyScreen();
   initializeAuthentication();
   renderAll();
 
